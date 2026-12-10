@@ -164,11 +164,53 @@
       overflow: hidden;
       border: 1px solid var(--border);
       background: #060a14;
+      touch-action: none;
+      cursor: grab;
     }
+    .chart-wrap:active { cursor: grabbing; }
     canvas#candleCanvas {
       width: 100%;
       height: 290px;
       display: block;
+    }
+    .trace-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 8px;
+      background: #090e1c;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 9px;
+      flex-wrap: wrap;
+    }
+    .trace-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .trace-btn:hover { border-color: var(--accent); }
+    .trace-btn.live-active {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: #22c55e;
+      color: #86efac;
+    }
+    .trace-range {
+      flex: 1;
+      min-width: 90px;
+      margin: 0 !important;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .trace-meta {
+      font-size: 0.74rem;
+      color: var(--muted);
+      white-space: nowrap;
     }
     .calc-grid {
       display: grid;
@@ -476,7 +518,7 @@
       </div>
     </div>
 
-    <!-- Main Chart + Movement Calculations + BUY/SELL -->
+    <!-- Main Chart + Trace & Zoom Candles + Movement Calculations + BUY/SELL -->
     <div class="grid-main">
       <div class="card">
         <div class="card-title">
@@ -490,14 +532,26 @@
           </select>
         </div>
 
-        <div class="chart-wrap">
+        <div class="chart-wrap" id="chartWrap">
           <canvas id="candleCanvas"></canvas>
+        </div>
+
+        <!-- Trace Back & Zoom Candles Bar -->
+        <div class="trace-bar">
+          <button class="trace-btn" onclick="stepTrace(-10)" title="Go back 10 candles">&lt;&lt;</button>
+          <button class="trace-btn" onclick="stepTrace(-1)" title="Go back 1 candle">&lt;</button>
+          <input type="range" class="trace-range" id="traceSlider" min="0" max="0" value="0" oninput="onTraceSlider(this.value)" />
+          <button class="trace-btn" onclick="stepTrace(1)" title="Move forward 1 candle">&gt;</button>
+          <button class="trace-btn" onclick="zoomCandles(-8)" title="Zoom in (fewer, wider candles)">+</button>
+          <button class="trace-btn" onclick="zoomCandles(8)" title="Zoom out (more candles)">-</button>
+          <button class="trace-btn live-active" id="goLiveBtn" onclick="returnToLive()">Live</button>
+          <span class="trace-meta" id="traceMeta">Live (38 bars)</span>
         </div>
 
         <!-- Real-Time Candle Movement Calculations -->
         <div class="calc-grid" id="candleCalcGrid">
           <div class="calc-box">
-            <div class="calc-lbl">Candle Move (Δ)</div>
+            <div class="calc-lbl" id="lblDelta">Candle Move (Δ)</div>
             <div class="calc-val" id="calcDelta">+0.00000</div>
           </div>
           <div class="calc-box">
@@ -513,7 +567,7 @@
             <div class="calc-val" id="calcOC">- / -</div>
           </div>
           <div class="calc-box">
-            <div class="calc-lbl">Session High / Low</div>
+            <div class="calc-lbl">Window High / Low</div>
             <div class="calc-val" id="calcSwing">- / -</div>
           </div>
           <div class="calc-box">
@@ -601,7 +655,7 @@
 
       <div class="log-box" id="cashierLog"></div>
     </div>
-  </div>
+              </div>
     <script>
     const ADMIN_PASSCODE = "979254@";
     const OPTIMA_STORAGE_KEY = "pipnexo_optimapay_config_v1";
@@ -619,6 +673,11 @@
     const market = {
       asset: "EUR/USD",
       candles: [],
+      visibleCount: 38,
+      minVisible: 12,
+      maxVisible: 120,
+      viewOffset: 0,
+      inspectedIdx: null,
       accountMode: "demo",
       balances: { demo: 1000.00, real: 0.00 },
       trades: { demo: [], real: [] },
@@ -885,22 +944,96 @@
     }
     </script>
       <script>
-    function getPriceStats() {
-      const highs = market.candles.map(c => c.high);
-      const lows = market.candles.map(c => c.low);
+    function getMaxOffset() {
+      return Math.max(0, market.candles.length - market.visibleCount);
+    }
+
+    function zoomCandles(deltaBars) {
+      const capMax = Math.min(market.maxVisible, Math.max(market.minVisible, market.candles.length));
+      market.visibleCount = Math.min(capMax, Math.max(market.minVisible, market.visibleCount + deltaBars));
+      market.viewOffset = Math.min(getMaxOffset(), Math.max(0, market.viewOffset));
+      drawChart();
+    }
+
+    function syncTraceSlider() {
+      const slider = document.getElementById("traceSlider");
+      const maxOff = getMaxOffset();
+      slider.max = String(maxOff);
+      const sliderVal = Math.max(0, maxOff - market.viewOffset);
+      slider.value = String(sliderVal);
+
+      const liveBtn = document.getElementById("goLiveBtn");
+      const meta = document.getElementById("traceMeta");
+      const isLive = market.viewOffset === 0 && market.inspectedIdx === null;
+      liveBtn.classList.toggle("live-active", isLive);
+
+      if (market.inspectedIdx !== null && market.candles[market.inspectedIdx]) {
+        meta.textContent = `#${market.inspectedIdx + 1}/${market.candles.length} (${market.visibleCount}z)`;
+      } else if (market.viewOffset === 0) {
+        meta.textContent = `Live (${market.visibleCount} bars)`;
+      } else {
+        meta.textContent = `-${market.viewOffset} (${market.visibleCount} bars)`;
+      }
+    }
+
+    function onTraceSlider(val) {
+      const maxOff = getMaxOffset();
+      const num = parseInt(val, 10) || 0;
+      market.viewOffset = Math.min(maxOff, Math.max(0, maxOff - num));
+      market.inspectedIdx = null;
+      drawChart();
+    }
+
+    function stepTrace(deltaBars) {
+      const maxOff = getMaxOffset();
+      market.viewOffset = Math.min(maxOff, Math.max(0, market.viewOffset - deltaBars));
+      market.inspectedIdx = null;
+      drawChart();
+    }
+
+    function returnToLive() {
+      market.viewOffset = 0;
+      market.inspectedIdx = null;
+      drawChart();
+    }
+
+    function getVisibleSlice() {
+      const total = market.candles.length;
+      const count = Math.min(market.visibleCount, total);
+      const maxOff = Math.max(0, total - count);
+      if (market.viewOffset > maxOff) market.viewOffset = maxOff;
+      const endIdx = total - market.viewOffset;
+      const startIdx = Math.max(0, endIdx - count);
+      return {
+        startIdx,
+        endIdx,
+        slice: market.candles.slice(startIdx, endIdx)
+      };
+    }
+
+    function getWindowStats(slice) {
+      const highs = slice.map(c => c.high);
+      const lows = slice.map(c => c.low);
       return {
         swingHigh: Math.max(...highs),
         swingLow: Math.min(...lows)
       };
     }
 
-    function updateCandleCalculations(stats) {
+    function updateCandleCalculations(stats, slice, startIdx) {
       const cfg = ASSETS[market.asset];
       const dec = cfg.decimals;
-      const last = market.candles[market.candles.length - 1];
-      const delta = last.close - last.open;
-      const pct = last.open ? (delta / last.open) * 100 : 0;
-      const range = last.high - last.low;
+      const targetIdx = (market.inspectedIdx !== null && market.candles[market.inspectedIdx])
+        ? market.inspectedIdx
+        : market.candles.length - 1;
+      const targetCandle = market.candles[targetIdx];
+
+      document.getElementById("lblDelta").textContent =
+        market.inspectedIdx !== null ? `Candle #${targetIdx + 1} Move (Δ)` : "Candle Move (Δ)";
+
+      const delta = targetCandle.close - targetCandle.open;
+      const pct = targetCandle.open ? (delta / targetCandle.open) * 100 : 0;
+      const range = targetCandle.high - targetCandle.low;
       const sign = delta >= 0 ? "+" : "";
       const col = delta >= 0 ? "#4ade80" : "#f87171";
 
@@ -913,12 +1046,12 @@
       elPct.style.color = col;
 
       document.getElementById("calcRange").textContent = range.toFixed(dec);
-      document.getElementById("calcOC").textContent = `${last.open.toFixed(dec)} / ${last.close.toFixed(dec)}`;
+      document.getElementById("calcOC").textContent = `${targetCandle.open.toFixed(dec)} / ${targetCandle.close.toFixed(dec)}`;
       document.getElementById("calcSwing").textContent = `${stats.swingHigh.toFixed(dec)} / ${stats.swingLow.toFixed(dec)}`;
 
-      const lookbackIdx = Math.max(0, market.candles.length - 11);
+      const lookbackIdx = Math.max(0, targetIdx - 10);
       const basePx = market.candles[lookbackIdx].close;
-      const momDiff = last.close - basePx;
+      const momDiff = targetCandle.close - basePx;
       const elMom = document.getElementById("calcMom");
       elMom.textContent = `${momDiff >= 0 ? "+" : ""}${momDiff.toFixed(dec)}`;
       elMom.style.color = momDiff >= 0 ? "#4ade80" : "#f87171";
@@ -928,15 +1061,18 @@
       const cfg = ASSETS[market.asset];
       let p = cfg.price;
       market.candles = [];
-      for (let i = 0; i < 36; i++) {
+      for (let i = 0; i < 160; i++) {
+        const wave = Math.sin(i * 0.22) * cfg.step * 2.2;
         const open = p;
-        const delta = (Math.random() - 0.48) * cfg.step * 4;
+        const delta = ((Math.random() - 0.48) * cfg.step * 4.2) + wave * 0.35;
         const close = Math.max(0.0001, open + delta);
-        const high = Math.max(open, close) + Math.random() * cfg.step * 2;
-        const low = Math.max(0.0001, Math.min(open, close) - Math.random() * cfg.step * 2);
+        const high = Math.max(open, close) + Math.random() * cfg.step * 2.1;
+        const low = Math.max(0.0001, Math.min(open, close) - Math.random() * cfg.step * 2.1);
         market.candles.push({ open, close, high, low });
         p = close;
       }
+      market.viewOffset = 0;
+      market.inspectedIdx = null;
     }
 
     function tickMarket() {
@@ -958,7 +1094,15 @@
       if (Math.random() < 0.14) {
         const nextOpen = last.close;
         market.candles.push({ open: nextOpen, close: nextOpen, high: nextOpen, low: nextOpen });
-        if (market.candles.length > 44) market.candles.shift();
+        if (market.candles.length > 260) {
+          market.candles.shift();
+          if (market.inspectedIdx !== null) {
+            market.inspectedIdx = Math.max(0, market.inspectedIdx - 1);
+          }
+        }
+        if (market.viewOffset > 0) {
+          market.viewOffset = Math.min(getMaxOffset(), market.viewOffset + 1);
+        }
       }
       updateTradesAndUI();
       drawChart();
@@ -1087,8 +1231,10 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, cssW, cssH);
 
-      const stats = getPriceStats();
-      updateCandleCalculations(stats);
+      const { startIdx, slice } = getVisibleSlice();
+      const stats = getWindowStats(slice);
+      updateCandleCalculations(stats, slice, startIdx);
+      syncTraceSlider();
 
       const maxP = stats.swingHigh;
       const minP = stats.swingLow;
@@ -1111,14 +1257,20 @@
         ctx.stroke();
       }
 
-      const stepX = (plotW - 12) / market.candles.length;
+      const stepX = (plotW - 12) / Math.max(1, slice.length);
       const candleW = Math.max(3, stepX * 0.62);
       const xCenter = i => 8 + i * stepX + stepX / 2;
 
-      market.candles.forEach((c, i) => {
+      slice.forEach((c, i) => {
+        const globalIdx = startIdx + i;
         const x = xCenter(i);
         const bull = c.close >= c.open;
         const col = bull ? "#22c55e" : "#ef4444";
+
+        if (market.inspectedIdx === globalIdx) {
+          ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+          ctx.fillRect(x - stepX / 2, padTop, stepX, plotH);
+        }
 
         ctx.strokeStyle = col;
         ctx.lineWidth = 1.3;
@@ -1134,23 +1286,122 @@
       });
 
       const lastPx = currentPrice();
-      const ly = yFor(lastPx);
-      ctx.save();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(8, ly);
-      ctx.lineTo(plotW, ly);
-      ctx.stroke();
-      ctx.restore();
+      if (lastPx >= minP && lastPx <= maxP) {
+        const ly = yFor(lastPx);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(8, ly);
+        ctx.lineTo(plotW, ly);
+        ctx.stroke();
+        ctx.restore();
 
-      ctx.fillStyle = "#e11d48";
-      ctx.fillRect(plotW + 4, ly - 10, rightPad - 8, 20);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "700 10px system-ui, sans-serif";
-      ctx.fillText(lastPx.toFixed(ASSETS[market.asset].decimals), plotW + 8, ly + 3);
+        ctx.fillStyle = "#e11d48";
+        ctx.fillRect(plotW + 4, ly - 10, rightPad - 8, 20);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 10px system-ui, sans-serif";
+        ctx.fillText(lastPx.toFixed(ASSETS[market.asset].decimals), plotW + 8, ly + 3);
+      }
     }
+
+    // Drag/pan, tap-to-inspect, pinch-to-zoom, and mouse-wheel zoom on chart
+    (function setupChartTracingAndZoom() {
+      const canvas = document.getElementById("candleCanvas");
+      let dragStartX = null;
+      let startOffset = 0;
+      let moved = false;
+      let pinchStartDist = null;
+      let pinchStartVisible = null;
+
+      function touchDist(t1, t2) {
+        return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+      }
+
+      function pointerDown(clientX) {
+        dragStartX = clientX;
+        startOffset = market.viewOffset;
+        moved = false;
+      }
+
+      function pointerMove(clientX) {
+        if (dragStartX === null) return;
+        const dx = clientX - dragStartX;
+        if (Math.abs(dx) > 6) moved = true;
+        const rect = canvas.getBoundingClientRect();
+        const plotW = Math.max(80, (rect.width || 520) - 86);
+        const stepX = plotW / Math.max(1, market.visibleCount);
+        const barsShift = Math.round(dx / Math.max(4, stepX));
+        const maxOff = getMaxOffset();
+        market.viewOffset = Math.min(maxOff, Math.max(0, startOffset + barsShift));
+        drawChart();
+      }
+
+      function pointerUp(clientX) {
+        if (dragStartX === null) return;
+        if (!moved) {
+          const rect = canvas.getBoundingClientRect();
+          const xInCanvas = clientX - rect.left;
+          const plotW = Math.max(80, (rect.width || 520) - 86);
+          const { startIdx, slice } = getVisibleSlice();
+          const stepX = (plotW - 12) / Math.max(1, slice.length);
+          const localIdx = Math.floor((xInCanvas - 8) / Math.max(1, stepX));
+          if (localIdx >= 0 && localIdx < slice.length) {
+            const clickedGlobal = startIdx + localIdx;
+            market.inspectedIdx = market.inspectedIdx === clickedGlobal ? null : clickedGlobal;
+            drawChart();
+          }
+        }
+        dragStartX = null;
+      }
+
+      canvas.addEventListener("mousedown", e => pointerDown(e.clientX));
+      window.addEventListener("mousemove", e => pointerMove(e.clientX));
+      window.addEventListener("mouseup", e => pointerUp(e.clientX));
+
+      canvas.addEventListener("wheel", e => {
+        e.preventDefault();
+        const step = e.deltaY < 0 ? -6 : 6;
+        zoomCandles(step);
+      }, { passive: false });
+
+      canvas.addEventListener("touchstart", e => {
+        if (e.touches.length === 2) {
+          dragStartX = null;
+          pinchStartDist = touchDist(e.touches[0], e.touches[1]);
+          pinchStartVisible = market.visibleCount;
+        } else if (e.touches.length === 1) {
+          pinchStartDist = null;
+          pointerDown(e.touches[0].clientX);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener("touchmove", e => {
+        if (e.touches.length === 2 && pinchStartDist) {
+          e.preventDefault();
+          const dist = touchDist(e.touches[0], e.touches[1]);
+          if (dist > 10) {
+            const ratio = pinchStartDist / dist;
+            const nextVisible = Math.round(pinchStartVisible * ratio);
+            const capMax = Math.min(market.maxVisible, Math.max(market.minVisible, market.candles.length));
+            market.visibleCount = Math.min(capMax, Math.max(market.minVisible, nextVisible));
+            market.viewOffset = Math.min(getMaxOffset(), Math.max(0, market.viewOffset));
+            drawChart();
+          }
+        } else if (e.touches.length === 1) {
+          pointerMove(e.touches[0].clientX);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener("touchend", e => {
+        if (e.touches.length < 2) pinchStartDist = null;
+        if (e.touches.length === 0) {
+          const pt = e.changedTouches && e.changedTouches[0];
+          if (pt) pointerUp(pt.clientX);
+        }
+      });
+    })();
 
     function switchAsset() {
       market.asset = document.getElementById("assetSelect").value;
