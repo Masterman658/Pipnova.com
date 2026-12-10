@@ -1,1 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AfriTrade Binary | Pan-African Options Trading</title>
+  <style>
+    :root {
+      --bg-dark: #0b0e14;
+      --bg-panel: #131722;
+      --bg-card: #1c2230;
+      --border: #2a3245;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #f59e0b;
+      --call-green: #10b981;
+      --call-hover: #059669;
+      --put-red: #ef4444;
+      --put-hover: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg-dark); color: var(--text-main); overflow-x: hidden; }
+    
+    /* Header */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 50; flex-wrap: wrap; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.15rem; color: var(--accent); }
+    .brand span { color: #fff; }
+    .header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select, button, input {
+      background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; outline: none;
+    }
+    .balance-box {
+      background: #182032; border: 1px solid var(--accent); padding: 6px 12px;
+      border-radius: 6px; display: flex; align-items: center; gap: 10px;
+    }
+    .balance-amount { font-weight: 700; color: var(--call-green); font-size: 0.95rem; }
+    .btn-primary { background: var(--accent); color: #000; font-weight: 700; border: none; cursor: pointer; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); cursor: pointer; }
+
+    /* Main Grid */
+    .app-container {
+      display: grid; grid-template-columns: 1fr 320px; gap: 12px;
+      padding: 12px; max-width: 1440px; margin: 0 auto;
+    }
+    @media (max-width: 900px) { .app-container { grid-template-columns: 1fr; } }
+
+    /* Chart Area */
+    .chart-section {
+      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .asset-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 8px;
+    }
+    .asset-tabs { display: flex; gap: 6px; overflow-x: auto; }
+    .asset-tab {
+      padding: 6px 12px; border-radius: 5px; background: var(--bg-card);
+      cursor: pointer; font-size: 0.82rem; font-weight: 600; white-space: nowrap;
+    }
+    .asset-tab.active { background: var(--accent); color: #000; }
+    .live-price-tag { font-family: monospace; font-size: 1rem; font-weight: 700; color: var(--call-green); }
+    canvas { width: 100%; height: 380px; display: block; background: #0d111a; }
+
+    /* Trade Panel */
+    .trade-panel {
+      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px;
+      padding: 16px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .control-group label { display: block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 6px; }
+    .quick-amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+    .quick-btn { padding: 6px; font-size: 0.78rem; text-align: center; cursor: pointer; background: var(--bg-card); }
+    .payout-card {
+      background: var(--bg-card); padding: 12px; border-radius: 6px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .payout-val { color: var(--call-green); font-weight: 800; font-size: 1.1rem; }
+    .trade-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+    .btn-call, .btn-put {
+      padding: 16px 10px; border: none; border-radius: 8px; font-weight: 800;
+      font-size: 1rem; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center;
+    }
+    .btn-call { background: var(--call-green); }
+    .btn-call:hover { background: var(--call-hover); }
+    .btn-put { background: var(--put-red); }
+    .btn-put:hover { background: var(--put-hover); }
+
+    /* Ledger & Active Trades */
+    .history-section {
+      grid-column: 1 / -1; background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px;
+    }
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-weight: 600; }
+    .badge { padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
+    .badge-call { background: rgba(16,185,129,0.2); color: var(--call-green); }
+    .badge-put { background: rgba(239,68,68,0.2); color: var(--put-red); }
+
+    /* Modals */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      z-index: 100; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px;
+      width: 100%; max-width: 420px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; }
+    .close-btn { background: none; border: none; color: var(--text-muted); font-size: 1.3rem; cursor: pointer; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--bg-card);
+      border-left: 4px solid var(--accent); padding: 12px 16px; border-radius: 6px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 200; display: none; font-size: 0.88rem;
+    }
+  </style>
+</head>
+  <body>
+  <header>
+    <div class="brand">⚡ Afri<span>Trade</span></div>
+    <div class="header-controls">
+      <select id="countrySelect" onchange="changeCountry()">
+        <option value="KES">🇰🇪 Kenya (KES)</option>
+        <option value="TZS">🇹🇿 Tanzania (TZS)</option>
+        <option value="UGX">🇺🇬 Uganda (UGX)</option>
+        <option value="NGN">🇳🇬 Nigeria (NGN)</option>
+        <option value="GHS">🇬🇭 Ghana (GHS)</option>
+        <option value="ZAR">🇿🇦 South Africa (ZAR)</option>
+        <option value="RWF">🇷🇼 Rwanda (RWF)</option>
+        <option value="ZMW">🇿🇲 Zambia (ZMW)</option>
+      </select>
+
+      <select id="accountType" onchange="switchAccount()">
+        <option value="demo">Demo Account</option>
+        <option value="real">Real Account</option>
+      </select>
+
+      <div class="balance-box">
+        <span class="balance-amount" id="balanceDisplay">KES 100,000.00</span>
+        <button class="btn-primary" onclick="openModal('walletModal')">+ Deposit</button>
+      </div>
+
+      <button class="btn-outline" id="authBtn" onclick="openModal('authModal')">Login / Sign Up</button>
+    </div>
+  </header>
+
+  <main class="app-container">
+    <!-- Chart Panel -->
+    <section class="chart-section">
+      <div class="asset-bar">
+        <div class="asset-tabs" id="assetTabs">
+          <div class="asset-tab active" onclick="selectAsset('BTC/USD', 84250.50, 88, this)">BTC/USD (88%)</div>
+          <div class="asset-tab" onclick="selectAsset('VOLATILITY 75', 4120.75, 90, this)">Volatility 75 (90%)</div>
+          <div class="asset-tab" onclick="selectAsset('EUR/USD', 1.0845, 85, this)">EUR/USD (85%)</div>
+          <div class="asset-tab" onclick="selectAsset('GOLD / XAU', 2740.20, 82, this)">Gold (82%)</div>
+          <div class="asset-tab" onclick="selectAsset('USD/KES OTC', 129.40, 86, this)">USD/KES OTC (86%)</div>
+        </div>
+        <div class="live-price-tag" id="livePriceDisplay">84250.50</div>
+      </div>
+      <canvas id="tradingCanvas"></canvas>
+    </section>
+
+    <!-- Order Execution Panel -->
+    <aside class="trade-panel">
+      <div class="control-group">
+        <label>Expiry Duration</label>
+        <select id="expirySelect" style="width: 100%;">
+          <option value="15">15 Seconds (Turbo)</option>
+          <option value="30" selected>30 Seconds</option>
+          <option value="60">1 Minute</option>
+          <option value="300">5 Minutes</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>Stake Amount (<span id="stakeCurrencyLabel">KES</span>)</label>
+        <input type="number" id="stakeInput" value="500" min="1" style="width: 100%; font-weight: bold;" oninput="updatePayout()" />
+        <div class="quick-amounts" id="quickAmounts"></div>
+      </div>
+
+      <div class="payout-card">
+        <div>
+          <div style="font-size: 0.78rem; color: var(--text-muted);">Expected Profit (<span id="yieldLabel">88%</span>)</div>
+          <div class="payout-val" id="expectedPayoutDisplay">KES 940.00</div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 0.75rem; color: var(--text-muted);">Market Sentiment</div>
+          <div style="font-size: 0.85rem; color: var(--call-green); font-weight: 700;">64% BUY</div>
+        </div>
+      </div>
+
+      <div class="trade-buttons">
+        <button class="btn-call" onclick="placeTrade('CALL')">
+          ▲ HIGHER
+          <span style="font-size: 0.72rem; font-weight: 500; margin-top: 2px;">CALL</span>
+        </button>
+        <button class="btn-put" onclick="placeTrade('PUT')">
+          ▼ LOWER
+          <span style="font-size: 0.72rem; font-weight: 500; margin-top: 2px;">PUT</span>
+        </button>
+      </div>
+
+      <div style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4;">
+        Instant execution via AfriTrade Liquidity Engine. Mobile money withdrawals settle within 5–15 minutes across supported networks.
+      </div>
+    </aside>
+        <!-- Open & Closed Positions -->
+    <section class="history-section">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 0.95rem;">Active & Recent Trades</h3>
+        <span style="font-size: 0.8rem; color: var(--text-muted);" id="activeCount">0 Open Positions</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Asset</th>
+              <th>Direction</th>
+              <th>Stake</th>
+              <th>Entry Price</th>
+              <th>Current / Close</th>
+              <th>Time Left / Status</th>
+              <th>Payout</th>
+            </tr>
+          </thead>
+          <tbody id="tradesTableBody">
+            <tr><td colspan="7" style="text-align:center; color: var(--text-muted);">No trades placed yet. Choose Higher or Lower to start.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Wallet Modal (Deposit / Withdraw) -->
+  <div class="modal-overlay" id="walletModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>African Mobile Money & Bank</h3>
+        <button class="close-btn" onclick="closeModal('walletModal')">&times;</button>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn-primary" style="flex:1;" id="tabDeposit" onclick="setWalletMode('deposit')">Deposit</button>
+        <button class="btn-outline" style="flex:1;" id="tabWithdraw" onclick="setWalletMode('withdraw')">Withdraw</button>
+      </div>
+      <div class="control-group">
+        <label>Select Payment Network (<span id="modalCountryName">Kenya</span>)</label>
+        <select id="paymentMethodSelect" style="width: 100%;"></select>
+      </div>
+      <div class="control-group">
+        <label>Mobile Number / Account ID</label>
+        <input type="text" id="phoneInput" placeholder="+254 7XX XXX XXX" style="width: 100%;" />
+      </div>
+      <div class="control-group">
+        <label>Amount (<span id="modalCurrency">KES</span>)</label>
+        <input type="number" id="walletAmountInput" value="1000" style="width: 100%;" />
+      </div>
+      <button class="btn-primary" style="padding: 12px; width: 100%;" id="walletSubmitBtn" onclick="processWalletTransaction()">Confirm Deposit</button>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div class="modal-overlay" id="authModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Trader Account</h3>
+        <button class="close-btn" onclick="closeModal('authModal')">&times;</button>
+      </div>
+      <input type="email" id="userEmail" placeholder="Email Address" style="width: 100%;" />
+      <input type="password" id="userPass" placeholder="Password" style="width: 100%;" />
+      <button class="btn-primary" style="padding: 12px; width: 100%;" onclick="handleAuth()">Sign In / Register</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox"></div>
+      <script>
+    // African Countries & Mobile Money Networks Configuration
+    const AFRICA_CONFIG = {
+      KES: { name: "Kenya", rate: 1, minStake: 100, quick: [100, 500, 2000, 5000], networks: ["M-Pesa Express", "Airtel Money Kenya", "Equity / KCB Bank"] },
+      TZS: { name: "Tanzania", rate: 20, minStake: 2000, quick: [2000, 10000, 50000, 100000], networks: ["M-Pesa Vodacom", "Mixx by Yas (Tigo Pesa)", "Airtel Money TZ", "HaloPesa"] },
+      UGX: { name: "Uganda", rate: 28, minStake: 3000, quick: [3000, 15000, 50000, 150000], networks: ["MTN MoMo Uganda", "Airtel Money Uganda"] },
+      NGN: { name: "Nigeria", rate: 12, minStake: 1000, quick: [1000, 5000, 20000, 50000], networks: ["OPay Instant", "PalmPay", "Moniepoint / NIP Bank Transfer"] },
+      GHS: { name: "Ghana", rate: 0.12, minStake: 15, quick: [15, 50, 200, 500], networks: ["MTN MoMo Ghana", "Telecel Cash", "AirtelTigo Money"] },
+      ZAR: { name: "South Africa", rate: 0.14, minStake: 20, quick: [20, 100, 500, 1000], networks: ["Ozow Instant EFT", "Capitec Pay", "FNB / Standard Bank"] },
+      RWF: { name: "Rwanda", rate: 10.5, minStake: 1000, quick: [1000, 5000, 20000, 50000], networks: ["MTN MoMo Rwanda", "Airtel Money Rwanda"] },
+      ZMW: { name: "Zambia", rate: 0.21, minStake: 25, quick: [25, 100, 500, 1000], networks: ["MTN Money Zambia", "Airtel Money Zambia", "Zamtel Kwacha"] }
+    };
+
+    let state = {
+      currency: "KES",
+      account: "demo",
+      demoUSD: 1000,
+      realUSD: 0,
+      asset: "BTC/USD",
+      price: 84250.50,
+      payoutPct: 88,
+      history: [],
+      trades: [],
+      walletMode: "deposit",
+      user: null
+    };
+
+    // Initialize price history
+    for (let i = 0; i < 60; i++) {
+      state.price += (Math.random() - 0.49) * (state.price * 0.0008);
+      state.history.push(state.price);
+    }
+
+    function formatMoney(usdAmount) {
+      const cfg = AFRICA_CONFIG[state.currency];
+      const localVal = usdAmount * cfg.rate;
+      return `${state.currency} ${localVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function changeCountry() {
+      state.currency = document.getElementById("countrySelect").value;
+      const cfg = AFRICA_CONFIG[state.currency];
+      document.getElementById("stakeCurrencyLabel").innerText = state.currency;
+      document.getElementById("modalCurrency").innerText = state.currency;
+      document.getElementById("modalCountryName").innerText = cfg.name;
+      document.getElementById("stakeInput").value = cfg.quick[1];
+
+      // Update Quick Buttons
+      const qDiv = document.getElementById("quickAmounts");
+      qDiv.innerHTML = cfg.quick.map(amt => `<div class="quick-btn" onclick="setStake(${amt})">${amt}</div>`).join("");
+
+      // Update Payment Networks
+      const netSelect = document.getElementById("paymentMethodSelect");
+      netSelect.innerHTML = cfg.networks.map(n => `<option value="${n}">${n}</option>`).join("");
+
+      updateBalanceUI();
+      updatePayout();
+      renderTrades();
+    }
+
+    function setStake(val) {
+      document.getElementById("stakeInput").value = val;
+      updatePayout();
+    }
+
+    function switchAccount() {
+      state.account = document.getElementById("accountType").value;
+      updateBalanceUI();
+      showToast(`Switched to ${state.account.toUpperCase()} Account`);
+    }
+
+    function updateBalanceUI() {
+      const balUSD = state.account === "demo" ? state.demoUSD : state.realUSD;
+      document.getElementById("balanceDisplay").innerText = formatMoney(balUSD);
+    }
+
+    function updatePayout() {
+      const stakeLocal = parseFloat(document.getElementById("stakeInput").value) || 0;
+      const totalReturn = stakeLocal + (stakeLocal * (state.payoutPct / 100));
+      document.getElementById("yieldLabel").innerText = state.payoutPct + "%";
+      document.getElementById("expectedPayoutDisplay").innerText = `${state.currency} ${totalReturn.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function selectAsset(name, basePrice, pct, el) {
+      document.querySelectorAll(".asset-tab").forEach(t => t.classList.remove("active"));
+      el.classList.add("active");
+      state.asset = name;
+      state.price = basePrice;
+      state.payoutPct = pct;
+      state.history = [];
+      for (let i = 0; i < 60; i++) {
+        state.price += (Math.random() - 0.5) * (basePrice * 0.0006);
+        state.history.push(state.price);
+      }
+      updatePayout();
+    }
+
+    function placeTrade(direction) {
+      const cfg = AFRICA_CONFIG[state.currency];
+      const stakeLocal = parseFloat(document.getElementById("stakeInput").value);
+      if (!stakeLocal || stakeLocal < cfg.minStake) {
+        return showToast(`Minimum stake is ${state.currency} ${cfg.minStake}`);
+      }
+
+      const stakeUSD = stakeLocal / cfg.rate;
+      const currentBal = state.account === "demo" ? state.demoUSD : state.realUSD;
+      if (stakeUSD > currentBal) {
+        return showToast("Insufficient balance. Please deposit funds.");
+      }
+
+      if (state.account === "demo") state.demoUSD -= stakeUSD;
+      else state.realUSD -= stakeUSD;
+      updateBalanceUI();
+
+      const duration = parseInt(document.getElementById("expirySelect").value);
+      state.trades.unshift({
+        id: Date.now(),
+        asset: state.asset,
+        direction,
+        stakeUSD,
+        payoutPct: state.payoutPct,
+        entryPrice: state.price,
+        closePrice: null,
+        remaining: duration,
+        status: "OPEN",
+        account: state.account
+      });
+
+      showToast(`${direction} order placed on ${state.asset}`);
+      renderTrades();
+    }
+
+    function renderTrades() {
+      const tbody = document.getElementById("tradesTableBody");
+      const openCount = state.trades.filter(t => t.status === "OPEN").length;
+      document.getElementById("activeCount").innerText = `${openCount} Open Position${openCount === 1 ? "" : "s"}`;
+
+      if (state.trades.length === 0) return;
+
+      tbody.innerHTML = state.trades.slice(0, 15).map(t => {
+        const decimals = t.entryPrice < 10 ? 4 : 2;
+        const liveOrClose = t.status === "OPEN" ? state.price : t.closePrice;
+        const isWinning = t.direction === "CALL" ? liveOrClose > t.entryPrice : liveOrClose < t.entryPrice;
+        const statusText = t.status === "OPEN" ? `${t.remaining}s` : t.status;
+        const payoutUSD = t.status === "WON" ? t.stakeUSD * (1 + t.payoutPct / 100) : (t.status === "OPEN" && isWinning ? t.stakeUSD * (1 + t.payoutPct / 100) : 0);
+
+        return `
+          <tr>
+            <td><strong>${t.asset}</strong></td>
+            <td><span class="badge ${t.direction === 'CALL' ? 'badge-call' : 'badge-put'}">${t.direction}</span></td>
+            <td>${formatMoney(t.stakeUSD)}</td>
+            <td>${t.entryPrice.toFixed(decimals)}</td>
+            <td style="color:${isWinning ? 'var(--call-green)' : 'var(--put-red)'}">${liveOrClose.toFixed(decimals)}</td>
+            <td><strong>${statusText}</strong></td>
+            <td style="color:${payoutUSD > 0 ? 'var(--call-green)' : 'var(--text-muted)'}">${formatMoney(payoutUSD)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // Market Tick & Trade Expiry Loop (1s)
+    setInterval(() => {
+      const volatility = state.price * 0.00045;
+      state.price += (Math.random() - 0.495) * volatility;
+      state.history.push(state.price);
+      if (state.history.length > 70) state.history.shift();
+
+      const decimals = state.price < 10 ? 4 : 2;
+      document.getElementById("livePriceDisplay").innerText = state.price.toFixed(decimals);
+
+      state.trades.forEach(t => {
+        if (t.status === "OPEN") {
+          t.remaining--;
+          if (t.remaining <= 0) {
+            t.closePrice = state.price;
+            const won = t.direction === "CALL" ? t.closePrice > t.entryPrice : t.closePrice < t.entryPrice;
+            t.status = won ? "WON" : "LOST";
+            if (won) {
+              const winReturn = t.stakeUSD * (1 + t.payoutPct / 100);
+              if (t.account === "demo") state.demoUSD += winReturn;
+              else state.realUSD += winReturn;
+              updateBalanceUI();
+              showToast(`Trade WON! +${formatMoney(winReturn)}`);
+            } else {
+              showToast(`Trade closed out-of-the-money.`);
+            }
+          }
+        }
+      });
+
+      renderTrades();
+      drawChart();
+    }, 1000);
+
+    // Canvas Chart Renderer
+    function drawChart() {
+      const canvas = document.getElementById("tradingCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Grid lines
+      ctx.strokeStyle = "#1a2233";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 5; i++) {
+        const y = (h / 5) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      const min = Math.min(...state.history);
+      const max = Math.max(...state.history);
+      const range = (max - min) || 1;
+      const pad = 30;
+
+      // Price Line
+      ctx.beginPath();
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2.5;
+      state.history.forEach((val, idx) => {
+        const x = (idx / (state.history.length - 1)) * (w - 60);
+        const y = h - pad - ((val - min) / range) * (h - pad * 2);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Active Trade Entry Lines
+      state.trades.filter(t => t.status === "OPEN" && t.asset === state.asset).forEach(t => {
+        const entryY = h - pad - ((t.entryPrice - min) / range) * (h - pad * 2);
+        ctx.strokeStyle = t.direction === "CALL" ? "#10b981" : "#ef4444";
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(0, entryY); ctx.lineTo(w, entryY); ctx.stroke();
+        ctx.setLineDash([]);
+      });
+    }
+
+    // Wallet & Auth Modals
+    function openModal(id) { document.getElementById(id).style.display = "flex"; }
+    function closeModal(id) { document.getElementById(id).style.display = "none"; }
+
+    function setWalletMode(mode) {
+      state.walletMode = mode;
+      document.getElementById("tabDeposit").className = mode === "deposit" ? "btn-primary" : "btn-outline";
+      document.getElementById("tabWithdraw").className = mode === "withdraw" ? "btn-primary" : "btn-outline";
+      document.getElementById("walletSubmitBtn").innerText = mode === "deposit" ? "Confirm Deposit" : "Request Withdrawal";
+    }
+
+    function processWalletTransaction() {
+      const cfg = AFRICA_CONFIG[state.currency];
+      const amtLocal = parseFloat(document.getElementById("walletAmountInput").value);
+      const net = document.getElementById("paymentMethodSelect").value;
+      if (!amtLocal || amtLocal <= 0) return showToast("Enter a valid amount.");
+
+      const amtUSD = amtLocal / cfg.rate;
+      if (state.walletMode === "deposit") {
+        state.realUSD += amtUSD;
+        document.getElementById("accountType").value = "real";
+        state.account = "real";
+        updateBalanceUI();
+        closeModal("walletModal");
+        showToast(`Deposit of ${state.currency} ${amtLocal} via ${net} credited!`);
+      } else {
+        if (amtUSD > state.realUSD) return showToast("Insufficient Real Account balance.");
+        state.realUSD -= amtUSD;
+        updateBalanceUI();
+        closeModal("walletModal");
+        showToast(`Withdrawal of ${state.currency} ${amtLocal} sent to ${net}.`);
+      }
+    }
+
+    function handleAuth() {
+      const email = document.getElementById("userEmail").value;
+      if (!email) return showToast("Enter your email.");
+      state.user = email;
+      document.getElementById("authBtn").innerText = email.split("@")[0];
+      closeModal("authModal");
+      showToast(`Welcome back, ${email}!`);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toastBox");
+      t.innerText = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 3500);
+    }
+
+    // Boot
+    changeCountry();
+    drawChart();
+  </script>
+</body>
+</html>
 
