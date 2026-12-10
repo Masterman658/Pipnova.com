@@ -87,6 +87,32 @@
     .nav-btn.dep { border-color: rgba(34,197,94,0.45); color: #86efac; }
     .nav-btn.wit { border-color: rgba(245,158,11,0.45); color: #fde68a; }
     .nav-btn.logout { border-color: rgba(239,68,68,0.5); color: #fca5a5; }
+    .mode-switch {
+      display: inline-flex;
+      background: #090e1c;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mode-btn.active.demo {
+      background: #38bdf8;
+      color: #041220;
+    }
+    .mode-btn.active.real {
+      background: #22c55e;
+      color: #052e16;
+    }
     .stats {
       display: flex;
       gap: 6px;
@@ -132,27 +158,6 @@
       gap: 8px;
       flex-wrap: wrap;
     }
-    .chart-controls {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    .mini-toggle {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 4px 8px;
-      font-size: 0.76rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .mini-toggle.active {
-      border-color: var(--accent);
-      color: #7dd3fc;
-      background: rgba(56, 189, 248, 0.16);
-    }
     .chart-wrap {
       width: 100%;
       border-radius: 10px;
@@ -164,20 +169,6 @@
       width: 100%;
       height: 290px;
       display: block;
-    }
-    .zone-hint-bar {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-      font-size: 0.75rem;
-    }
-    .zone-chip {
-      background: #090e1c;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 4px 8px;
-      color: #cbd5e1;
     }
     .calc-grid {
       display: grid;
@@ -253,6 +244,16 @@
       cursor: pointer;
     }
     .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .switch-auth-link {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 6px 0 0;
+      text-decoration: underline;
+    }
     .positions-list {
       max-height: 175px;
       overflow-y: auto;
@@ -343,6 +344,11 @@
       border: 1px solid rgba(245, 158, 11, 0.55);
       background: #1a1508;
     }
+    .sub-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(245, 158, 11, 0.25);
+    }
     .auth-panel {
       display: none;
       border: 1px solid rgba(56, 189, 248, 0.45);
@@ -351,10 +357,16 @@
 </head>
 <body>
   <div class="shell">
-    <!-- Top Bar: pipnexo.com (Passcode 979254@) + Register/Login/Logout + Deposit/Withdrawal -->
+    <!-- Top Bar: pipnexo.com (979254@) + Demo/Real + Register/Login/Logout + Deposit/Withdrawal -->
     <div class="topbar">
       <div class="topbar-row">
         <div class="brand-tap" id="brandLogo" title="Tap to open Settings Panel">pipnexo.com</div>
+
+        <div class="mode-switch" title="Switch between Demo and Real account">
+          <button class="mode-btn active demo" id="modeDemoBtn" onclick="setAccountMode('demo')">DEMO</button>
+          <button class="mode-btn real" id="modeRealBtn" onclick="setAccountMode('real')">REAL</button>
+        </div>
+
         <div class="nav-actions" id="topAuthActions">
           <button class="nav-btn" id="btnRegister" onclick="openAuthBox('register')">Register</button>
           <button class="nav-btn" id="btnLogin" onclick="openAuthBox('login')">Log In</button>
@@ -364,9 +376,10 @@
         </div>
       </div>
       <div class="stats">
-        <span class="pill" id="userBadge">Guest Mode</span>
+        <span class="pill" id="accountTypePill">Account: DEMO</span>
+        <span class="pill" id="userBadge">Not Logged In</span>
         <span class="pill" id="pairPricePill">EUR/USD: 1.08500</span>
-        <span class="pill usd" id="equityPill">Balance: $500.00 USD</span>
+        <span class="pill usd" id="equityPill">Demo Balance: $1,000.00 USD</span>
         <span class="pill" id="pnlPill">Live P/L: $0.00</span>
       </div>
     </div>
@@ -374,14 +387,16 @@
     <!-- Register / Log In Panel -->
     <div class="card auth-panel" id="authPanel">
       <div class="card-title">
-        <span id="authTitle">Account Log In</span>
+        <span id="authTitle">Create Account (Register)</span>
         <button class="close-btn" onclick="closeAuthBox()">Close</button>
       </div>
+      <div class="helper-note" id="authPromptReason">Register to create your account, or switch to Log In if you already have an account.</div>
       <label for="authEmail">Email or Phone Number</label>
       <input type="text" id="authEmail" placeholder="Enter email or phone" />
       <label for="authPassword">Password</label>
       <input type="password" id="authPassword" placeholder="Enter password" />
-      <button class="btn-primary" id="authSubmitBtn" onclick="submitAuth()">Log In</button>
+      <button class="btn-primary" id="authSubmitBtn" onclick="submitAuth()">Register</button>
+      <button class="switch-auth-link" id="toggleAuthModeBtn" onclick="toggleAuthMode()">Already have an account? Log In</button>
       <div class="log-box" id="authMsg"></div>
     </div>
 
@@ -412,39 +427,71 @@
             <input type="number" id="volatilityRange" min="1" max="10" value="4" onchange="updateAdminSettings()" />
           </div>
         </div>
-        <label for="setBalanceInput">Set Balance (USD $)</label>
+
+        <label for="setBalanceInput">Set Active Account Balance (USD $)</label>
         <input type="number" id="setBalanceInput" step="0.01" placeholder="e.g. 1000.00" />
         <button class="btn-primary" onclick="applyAdminBalance()">Save USD Balance</button>
-        <div class="log-box" id="adminStatusMsg" style="display:block;">Settings unlocked. Currency: USD ($).</div>
+
+        <!-- OptimaPay Gateway Integration Settings -->
+        <div class="sub-box">
+          <div class="card-title" style="color:var(--gold); margin-bottom:6px;">
+            <span>OptimaPay Gateway Link</span>
+            <span id="optimaStatusBadge">Disconnected</span>
+          </div>
+          <label for="optimaGatewayUrl">OptimaPay Base API URL</label>
+          <input type="text" id="optimaGatewayUrl" value="https://optimapaybridge.co.ke/api/v2/" placeholder="https://optimapaybridge.co.ke/api/v2/" />
+
+          <div class="grid-main">
+            <div>
+              <label for="optimaApiKey">OptimaPay API Key (X-API-Key)</label>
+              <input type="text" id="optimaApiKey" placeholder="Enter OptimaPay API Key" />
+            </div>
+            <div>
+              <label for="optimaApiSecret">OptimaPay API Secret (X-API-Secret)</label>
+              <input type="password" id="optimaApiSecret" placeholder="Enter OptimaPay API Secret" />
+            </div>
+          </div>
+
+          <div class="grid-main">
+            <div>
+              <label for="optimaAccountId">Payment Account ID</label>
+              <input type="text" id="optimaAccountId" placeholder="e.g. 1" />
+            </div>
+            <div>
+              <label for="optimaLiveMode">Gateway Dispatch Mode</label>
+              <select id="optimaLiveMode">
+                <option value="simulated">Simulated Prompt (Local)</option>
+                <option value="live_api">Live OptimaPay API Request</option>
+              </select>
+            </div>
+          </div>
+
+          <label for="optimaWebhookUrl">Webhook / Callback URL</label>
+          <input type="text" id="optimaWebhookUrl" placeholder="https://your-server.example/webhook/optimapay" />
+
+          <button class="btn-primary" onclick="saveOptimaSettings()">Save & Link OptimaPay Gateway</button>
+        </div>
+
+        <div class="log-box" id="adminStatusMsg" style="display:block;">Settings unlocked. Real account has no bonus.</div>
       </div>
     </div>
 
-    <!-- Main Chart + Supply/Demand Zone Hints + Calculations + BUY/SELL -->
+    <!-- Main Chart + Movement Calculations + BUY/SELL -->
     <div class="grid-main">
       <div class="card">
         <div class="card-title">
           <span>Live Candlestick Chart</span>
-          <div class="chart-controls">
-            <button class="mini-toggle active" id="toggleZonesBtn" onclick="toggleZones()">Supply / Demand Zones</button>
-            <select id="assetSelect" style="width:auto; margin:0; padding:5px 8px;" onchange="switchAsset()">
-              <option value="EUR/USD">EUR/USD</option>
-              <option value="GBP/USD">GBP/USD</option>
-              <option value="USD/JPY">USD/JPY</option>
-              <option value="XAU/USD (Gold)">XAU/USD (Gold)</option>
-              <option value="BTC/USD">BTC/USD</option>
-            </select>
-          </div>
+          <select id="assetSelect" style="width:auto; margin:0; padding:5px 8px;" onchange="switchAsset()">
+            <option value="EUR/USD">EUR/USD</option>
+            <option value="GBP/USD">GBP/USD</option>
+            <option value="USD/JPY">USD/JPY</option>
+            <option value="XAU/USD (Gold)">XAU/USD (Gold)</option>
+            <option value="BTC/USD">BTC/USD</option>
+          </select>
         </div>
 
         <div class="chart-wrap">
           <canvas id="candleCanvas"></canvas>
-        </div>
-
-        <!-- Supply / Demand / Flip Area Hint Strip -->
-        <div class="zone-hint-bar" id="zoneHintBar">
-          <span class="zone-chip" id="hintSupply">Supply Zone: -</span>
-          <span class="zone-chip" id="hintFlip">Flip Area: -</span>
-          <span class="zone-chip" id="hintDemand">Demand Zone: -</span>
         </div>
 
         <!-- Real-Time Candle Movement Calculations -->
@@ -466,7 +513,7 @@
             <div class="calc-val" id="calcOC">- / -</div>
           </div>
           <div class="calc-box">
-            <div class="calc-lbl">Swing High / Low</div>
+            <div class="calc-lbl">Session High / Low</div>
             <div class="calc-val" id="calcSwing">- / -</div>
           </div>
           <div class="calc-box">
@@ -480,12 +527,15 @@
           <span id="openCountBadge">0 Active</span>
         </div>
         <div class="positions-list" id="positionsList">
-          <div class="pos-item" style="color:var(--muted);">No open trades yet. Tap BUY or SELL to open one.</div>
+          <div class="pos-item" style="color:var(--muted);">No open trades yet. Log in, then tap BUY or SELL.</div>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title">Trade Execution (USD)</div>
+        <div class="card-title">
+          <span>Order Execution (USD)</span>
+          <span id="tradeModeTag">DEMO</span>
+        </div>
         <label for="stakeInput">Stake Amount (USD $)</label>
         <input type="number" id="stakeInput" value="25" min="1" step="1" />
 
@@ -504,12 +554,13 @@
       </div>
     </div>
 
-    <!-- Cashier Section (Deposit & Withdrawal top shortcuts jump here) -->
+    <!-- Cashier Section (All African Countries + US, USD Currency, Zero Bonus on Real) -->
     <div class="card" id="cashierSection">
       <div class="card-title">
         <span>Cashier — All African Countries & US (USD $)</span>
         <span id="cashierCountryBadge">Select Country First</span>
       </div>
+      <div class="helper-note">Real account deposits credit the exact USD amount entered with no bonus.</div>
 
       <div class="grid-main">
         <div>
@@ -550,9 +601,10 @@
 
       <div class="log-box" id="cashierLog"></div>
     </div>
-  </div>
-    <script>
+          </div>
+                 <script>
     const ADMIN_PASSCODE = "979254@";
+    const OPTIMA_STORAGE_KEY = "pipnexo_optimapay_config_v1";
 
     const ASSETS = {
       "EUR/USD": { price: 1.08500, step: 0.0004, decimals: 5 },
@@ -565,24 +617,117 @@
     const market = {
       asset: "EUR/USD",
       candles: [],
-      balanceUsd: 500.00,
-      trades: [],
+      accountMode: "demo",
+      balances: {
+        demo: 1000.00,
+        real: 0.00
+      },
+      trades: {
+        demo: [],
+        real: []
+      },
       outcomeMode: "normal",
       volatility: 4,
-      showZones: true,
       user: null,
-      authMode: "login"
+      authMode: "register",
+      optima: {
+        baseUrl: "https://optimapaybridge.co.ke/api/v2/",
+        apiKey: "",
+        apiSecret: "",
+        accountId: "",
+        dispatchMode: "simulated",
+        webhookUrl: ""
+      }
     };
 
-    function openAuthBox(mode) {
+    function loadOptimaSettings() {
+      try {
+        const raw = localStorage.getItem(OPTIMA_STORAGE_KEY);
+        if (raw) {
+          market.optima = { ...market.optima, ...JSON.parse(raw) };
+        }
+      } catch (_) {}
+      document.getElementById("optimaGatewayUrl").value = market.optima.baseUrl;
+      document.getElementById("optimaApiKey").value = market.optima.apiKey;
+      document.getElementById("optimaApiSecret").value = market.optima.apiSecret;
+      document.getElementById("optimaAccountId").value = market.optima.accountId;
+      document.getElementById("optimaLiveMode").value = market.optima.dispatchMode;
+      document.getElementById("optimaWebhookUrl").value = market.optima.webhookUrl;
+      refreshOptimaBadge();
+    }
+
+    function refreshOptimaBadge() {
+      const badge = document.getElementById("optimaStatusBadge");
+      const linked = Boolean(market.optima.apiKey && market.optima.baseUrl);
+      if (market.optima.dispatchMode === "live_api" && linked) {
+        badge.textContent = "Live API Ready";
+        badge.style.color = "#4ade80";
+      } else if (linked) {
+        badge.textContent = "Configured (Simulated)";
+        badge.style.color = "#38bdf8";
+      } else {
+        badge.textContent = "Disconnected";
+        badge.style.color = "#f87171";
+      }
+    }
+
+    function saveOptimaSettings() {
+      market.optima = {
+        baseUrl: document.getElementById("optimaGatewayUrl").value.trim() || "https://optimapaybridge.co.ke/api/v2/",
+        apiKey: document.getElementById("optimaApiKey").value.trim(),
+        apiSecret: document.getElementById("optimaApiSecret").value.trim(),
+        accountId: document.getElementById("optimaAccountId").value.trim(),
+        dispatchMode: document.getElementById("optimaLiveMode").value,
+        webhookUrl: document.getElementById("optimaWebhookUrl").value.trim()
+      };
+      try {
+        localStorage.setItem(OPTIMA_STORAGE_KEY, JSON.stringify(market.optima));
+      } catch (_) {}
+      refreshOptimaBadge();
+      document.getElementById("adminStatusMsg").textContent =
+        `OptimaPay settings saved (${market.optima.dispatchMode}).`;
+    }
+
+    function getActiveBalance() {
+      return market.balances[market.accountMode];
+    }
+
+    function setActiveBalance(val) {
+      market.balances[market.accountMode] = Math.max(0, Number(val.toFixed(2)));
+    }
+
+    function getActiveTrades() {
+      return market.trades[market.accountMode];
+    }
+
+    function setAccountMode(mode) {
+      market.accountMode = mode;
+      document.getElementById("modeDemoBtn").classList.toggle("active", mode === "demo");
+      document.getElementById("modeRealBtn").classList.toggle("active", mode === "real");
+      document.getElementById("accountTypePill").textContent = `Account: ${mode.toUpperCase()}`;
+      document.getElementById("tradeModeTag").textContent = mode.toUpperCase();
+      updateTradesAndUI();
+    }
+
+    function openAuthBox(mode, reasonText) {
       market.authMode = mode;
       document.getElementById("authPanel").style.display = "block";
       document.getElementById("authTitle").textContent =
         mode === "register" ? "Create Account (Register)" : "Account Log In";
       document.getElementById("authSubmitBtn").textContent =
-        mode === "register" ? "Register Account" : "Log In";
+        mode === "register" ? "Register" : "Log In";
+      document.getElementById("authPromptReason").textContent = reasonText ||
+        (mode === "register"
+          ? "Register to create your account, or switch to Log In if you already have an account."
+          : "Log in with your existing account credentials.");
+      document.getElementById("toggleAuthModeBtn").textContent =
+        mode === "register" ? "Already have an account? Log In" : "Need a new account? Register";
       document.getElementById("authMsg").style.display = "none";
       document.getElementById("authPanel").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function toggleAuthMode() {
+      openAuthBox(market.authMode === "register" ? "login" : "register");
     }
 
     function closeAuthBox() {
@@ -602,7 +747,7 @@
       syncAuthUI();
       msg.style.display = "block";
       msg.innerHTML = `<span style="color:#4ade80;">${market.authMode === "register" ? "Registered & logged in" : "Logged in"} as <strong>${idVal}</strong>.</span>`;
-      setTimeout(closeAuthBox, 700);
+      setTimeout(closeAuthBox, 650);
     }
 
     function logoutUser() {
@@ -615,41 +760,25 @@
       document.getElementById("btnRegister").style.display = loggedIn ? "none" : "inline-block";
       document.getElementById("btnLogin").style.display = loggedIn ? "none" : "inline-block";
       document.getElementById("btnLogout").style.display = loggedIn ? "inline-block" : "none";
-      document.getElementById("userBadge").textContent = loggedIn ? `User: ${market.user}` : "Guest Mode";
+      document.getElementById("userBadge").textContent = loggedIn ? `User: ${market.user}` : "Not Logged In";
     }
 
     function jumpCashier(mode) {
-      const sel = document.getElementById("cashierMode");
-      sel.value = mode;
+      document.getElementById("cashierMode").value = mode;
       updateCashierButton();
       document.getElementById("cashierSection").scrollIntoView({ behavior: "smooth" });
     }
 
-    function toggleZones() {
-      market.showZones = !market.showZones;
-      document.getElementById("toggleZonesBtn").classList.toggle("active", market.showZones);
-      drawChart();
-    }
-
-    function getZoneLevels() {
+    function getPriceStats() {
       const highs = market.candles.map(c => c.high);
       const lows = market.candles.map(c => c.low);
-      const maxP = Math.max(...highs);
-      const minP = Math.min(...lows);
-      const span = Math.max(0.00001, maxP - minP);
       return {
-        supplyTop: maxP - span * 0.08,
-        supplyBot: maxP - span * 0.17,
-        flipTop: minP + span * 0.54,
-        flipBot: minP + span * 0.46,
-        demandTop: minP + span * 0.18,
-        demandBot: minP + span * 0.08,
-        swingHigh: maxP,
-        swingLow: minP
+        swingHigh: Math.max(...highs),
+        swingLow: Math.min(...lows)
       };
     }
 
-    function updateCandleCalculations(zones) {
+    function updateCandleCalculations(stats) {
       const cfg = ASSETS[market.asset];
       const dec = cfg.decimals;
       const last = market.candles[market.candles.length - 1];
@@ -669,7 +798,7 @@
 
       document.getElementById("calcRange").textContent = range.toFixed(dec);
       document.getElementById("calcOC").textContent = `${last.open.toFixed(dec)} / ${last.close.toFixed(dec)}`;
-      document.getElementById("calcSwing").textContent = `${zones.swingHigh.toFixed(dec)} / ${zones.swingLow.toFixed(dec)}`;
+      document.getElementById("calcSwing").textContent = `${stats.swingHigh.toFixed(dec)} / ${stats.swingLow.toFixed(dec)}`;
 
       const lookbackIdx = Math.max(0, market.candles.length - 11);
       const basePx = market.candles[lookbackIdx].close;
@@ -677,10 +806,6 @@
       const elMom = document.getElementById("calcMom");
       elMom.textContent = `${momDiff >= 0 ? "+" : ""}${momDiff.toFixed(dec)}`;
       elMom.style.color = momDiff >= 0 ? "#4ade80" : "#f87171";
-
-      document.getElementById("hintSupply").textContent = `Supply: ${zones.supplyBot.toFixed(dec)} - ${zones.supplyTop.toFixed(dec)}`;
-      document.getElementById("hintFlip").textContent = `Flip Area: ${zones.flipBot.toFixed(dec)} - ${zones.flipTop.toFixed(dec)}`;
-      document.getElementById("hintDemand").textContent = `Demand: ${zones.demandBot.toFixed(dec)} - ${zones.demandTop.toFixed(dec)}`;
     }
 
     function seedCandles() {
@@ -701,9 +826,10 @@
     function tickMarket() {
       const cfg = ASSETS[market.asset];
       const last = market.candles[market.candles.length - 1];
+      const activeTrades = getActiveTrades();
       let bias = 0;
-      if (market.trades.length > 0 && market.outcomeMode !== "normal") {
-        const t = market.trades[market.trades.length - 1];
+      if (activeTrades.length > 0 && market.outcomeMode !== "normal") {
+        const t = activeTrades[activeTrades.length - 1];
         const wantUp = (market.outcomeMode === "force_win" && t.side === "BUY") ||
                        (market.outcomeMode === "force_loss" && t.side === "SELL");
         bias = wantUp ? cfg.step * 0.65 : -cfg.step * 0.65;
@@ -727,25 +853,34 @@
     }
 
     function placeTrade(side) {
+      const fb = document.getElementById("tradeFeedback");
+
+      if (!market.user) {
+        fb.style.display = "block";
+        fb.innerHTML = `<span style="color:#fbbf24;">Please register or log in first before placing a trade.</span>`;
+        openAuthBox("register", "You must be logged in to trade. Register below or tap Log In if you already have an account.");
+        return;
+      }
+
       const stake = parseFloat(document.getElementById("stakeInput").value);
       const tp = parseFloat(document.getElementById("tpPipsInput").value) || 15;
       const sl = parseFloat(document.getElementById("slPipsInput").value) || 10;
-      const fb = document.getElementById("tradeFeedback");
+      const bal = getActiveBalance();
 
       if (!stake || stake <= 0) {
         fb.style.display = "block";
         fb.innerHTML = `<span style="color:#f87171;">Enter a valid USD stake above $0.</span>`;
         return;
       }
-      if (stake > market.balanceUsd) {
+      if (stake > bal) {
         fb.style.display = "block";
-        fb.innerHTML = `<span style="color:#f87171;">Insufficient USD balance ($${market.balanceUsd.toFixed(2)}).</span>`;
+        fb.innerHTML = `<span style="color:#f87171;">Insufficient ${market.accountMode.toUpperCase()} USD balance ($${bal.toFixed(2)}).</span>`;
         return;
       }
 
-      market.balanceUsd -= stake;
+      setActiveBalance(bal - stake);
       const entry = currentPrice();
-      market.trades.push({
+      getActiveTrades().push({
         id: Date.now() + Math.floor(Math.random() * 999),
         asset: market.asset,
         side,
@@ -757,27 +892,29 @@
       });
 
       fb.style.display = "block";
-      fb.innerHTML = `Opened <strong>${side}</strong> (${market.asset}) for <strong>$${stake.toFixed(2)} USD</strong> @ ${entry.toFixed(ASSETS[market.asset].decimals)}`;
+      fb.innerHTML = `Opened <strong>${market.accountMode.toUpperCase()} ${side}</strong> (${market.asset}) for <strong>$${stake.toFixed(2)} USD</strong> @ ${entry.toFixed(ASSETS[market.asset].decimals)}`;
       updateTradesAndUI();
     }
 
     function closeTrade(id) {
-      const idx = market.trades.findIndex(t => t.id === id);
+      const trades = getActiveTrades();
+      const idx = trades.findIndex(t => t.id === id);
       if (idx === -1) return;
-      const trade = market.trades[idx];
+      const trade = trades[idx];
       const settled = Math.max(0, trade.stake + trade.pnl);
-      market.balanceUsd += settled;
-      market.trades.splice(idx, 1);
+      setActiveBalance(getActiveBalance() + settled);
+      trades.splice(idx, 1);
       updateTradesAndUI();
     }
 
     function updateTradesAndUI() {
       const cfg = ASSETS[market.asset];
       const px = currentPrice();
+      const trades = getActiveTrades();
       let floatingPnl = 0;
       const closedIds = [];
 
-      market.trades.forEach(t => {
+      trades.forEach(t => {
         const diff = t.asset === market.asset ? (px - t.entry) : 0;
         const dir = t.side === "BUY" ? 1 : -1;
         const pctMove = (diff / (t.entry || 1)) * 1200 * dir;
@@ -788,19 +925,20 @@
 
       closedIds.forEach(id => closeTrade(id));
 
+      const modeLabel = market.accountMode === "demo" ? "Demo" : "Real";
       document.getElementById("pairPricePill").textContent = `${market.asset}: ${px.toFixed(cfg.decimals)}`;
-      document.getElementById("equityPill").textContent = `Balance: $${market.balanceUsd.toFixed(2)} USD`;
+      document.getElementById("equityPill").textContent = `${modeLabel} Balance: $${getActiveBalance().toFixed(2)} USD`;
       const pnlEl = document.getElementById("pnlPill");
       pnlEl.textContent = `Live P/L: ${floatingPnl >= 0 ? "+" : ""}$${floatingPnl.toFixed(2)}`;
       pnlEl.style.color = floatingPnl >= 0 ? "#4ade80" : "#f87171";
-      document.getElementById("openCountBadge").textContent = `${market.trades.length} Active`;
+      document.getElementById("openCountBadge").textContent = `${trades.length} Active`;
 
       const listEl = document.getElementById("positionsList");
-      if (!market.trades.length) {
-        listEl.innerHTML = `<div class="pos-item" style="color:var(--muted);">No open trades yet. Tap BUY or SELL to open one.</div>`;
+      if (!trades.length) {
+        listEl.innerHTML = `<div class="pos-item" style="color:var(--muted);">No open ${modeLabel.toLowerCase()} trades yet.</div>`;
         return;
       }
-      listEl.innerHTML = market.trades.map(t => {
+      listEl.innerHTML = trades.map(t => {
         const color = t.pnl >= 0 ? "#4ade80" : "#f87171";
         return `<div class="pos-item">
           <div>
@@ -828,11 +966,11 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, cssW, cssH);
 
-      const zones = getZoneLevels();
-      updateCandleCalculations(zones);
+      const stats = getPriceStats();
+      updateCandleCalculations(stats);
 
-      const maxP = zones.swingHigh;
-      const minP = zones.swingLow;
+      const maxP = stats.swingHigh;
+      const minP = stats.swingLow;
       const span = Math.max(0.00001, maxP - minP);
 
       const padTop = 16;
@@ -842,7 +980,6 @@
       const plotH = cssH - padTop - padBot;
       const yFor = val => padTop + ((maxP - val) / span) * plotH;
 
-      // Subtle grid lines
       ctx.strokeStyle = "rgba(148,163,184,0.12)";
       ctx.lineWidth = 1;
       for (let g = 0; g <= 4; g++) {
@@ -851,27 +988,6 @@
         ctx.moveTo(8, gy);
         ctx.lineTo(plotW, gy);
         ctx.stroke();
-      }
-
-      // Supply / Flip / Demand zone hints (inspired by chart zones)
-      if (market.showZones) {
-        const drawBand = (topP, botP, fillCol, borderCol, labelText) => {
-          const y1 = yFor(topP);
-          const y2 = yFor(botP);
-          const bh = Math.max(6, y2 - y1);
-          ctx.fillStyle = fillCol;
-          ctx.fillRect(8, y1, plotW - 8, bh);
-          ctx.strokeStyle = borderCol;
-          ctx.lineWidth = 1;
-          ctx.strokeRect(8, y1, plotW - 8, bh);
-          ctx.fillStyle = "#e2e8f0";
-          ctx.font = "600 10px system-ui, sans-serif";
-          ctx.fillText(labelText, 14, Math.min(cssH - 8, y1 + 11));
-        };
-
-        drawBand(zones.supplyTop, zones.supplyBot, "rgba(239, 68, 68, 0.14)", "rgba(239, 68, 68, 0.45)", "Supply");
-        drawBand(zones.flipTop, zones.flipBot, "rgba(148, 163, 184, 0.12)", "rgba(148, 163, 184, 0.35)", "Flip area");
-        drawBand(zones.demandTop, zones.demandBot, "rgba(34, 197, 94, 0.14)", "rgba(34, 197, 94, 0.45)", "Demand");
       }
 
       const stepX = (plotW - 12) / market.candles.length;
@@ -896,7 +1012,6 @@
         ctx.fillRect(x - candleW / 2, topY, candleW, Math.max(2, botY - topY));
       });
 
-      // Live price line + right axis badge (no yellow line)
       const lastPx = currentPrice();
       const ly = yFor(lastPx);
       ctx.save();
@@ -959,12 +1074,13 @@
     function applyAdminBalance() {
       const val = parseFloat(document.getElementById("setBalanceInput").value);
       if (!isNaN(val) && val >= 0) {
-        market.balanceUsd = val;
+        setActiveBalance(val);
         updateTradesAndUI();
-        document.getElementById("adminStatusMsg").textContent = `Balance set to $${val.toFixed(2)} USD.`;
+        document.getElementById("adminStatusMsg").textContent =
+          `${market.accountMode.toUpperCase()} balance set to $${val.toFixed(2)} USD.`;
       }
     }
-          const ALL_COUNTRIES = [
+       const ALL_COUNTRIES = [
       "United States",
       "Algeria", "Angola", "Benin", "Botswana", "Burkina Faso", "Burundi",
       "Cabo Verde", "Cameroon", "Central African Republic", "Chad", "Comoros",
@@ -1009,7 +1125,7 @@
       cashierState.country = c;
       document.getElementById("cashierCountryBadge").textContent = `${c} • USD ($)`;
       document.getElementById("countrySelectionHint").textContent =
-        `Selected: ${c} • Currency: USD ($) • Ready to send prompts across Mobile Money, Banks & All Others`;
+        `Selected: ${c} • Currency: USD ($) • Mobile Money, Banks & All Others ready`;
       document.getElementById("cashierMethodGroup").style.opacity = "1";
       document.getElementById("cashierMethod").disabled = false;
       document.getElementById("cashierTarget").disabled = false;
@@ -1051,12 +1167,13 @@
         mode === "deposit" ? "Send Deposit Prompt (USD)" : "Send Withdrawal Prompt (USD)";
     }
 
-    function sendCountryPrompt() {
+    async function sendCountryPrompt() {
       const log = document.getElementById("cashierLog");
       const mode = document.getElementById("cashierMode").value;
       const target = document.getElementById("cashierTarget").value.trim();
       const amount = parseFloat(document.getElementById("cashierAmount").value);
       const method = document.getElementById("cashierMethod").value;
+      const bal = getActiveBalance();
 
       if (!cashierState.country) {
         log.style.display = "block";
@@ -1068,25 +1185,55 @@
         log.innerHTML = `<span style="color:#f87171;">Enter account/phone details and a valid USD amount.</span>`;
         return;
       }
-      if (mode === "withdraw" && amount > market.balanceUsd) {
+      if (mode === "withdraw" && amount > bal) {
         log.style.display = "block";
-        log.innerHTML = `<span style="color:#f87171;">Insufficient USD balance for withdrawal.</span>`;
+        log.innerHTML = `<span style="color:#f87171;">Insufficient ${market.accountMode.toUpperCase()} USD balance for withdrawal.</span>`;
         return;
       }
 
-      if (mode === "deposit") market.balanceUsd += amount;
-      else market.balanceUsd -= amount;
+      let gatewayNote = "Simulated prompt mode";
+      if (market.optima.dispatchMode === "live_api" && market.optima.apiKey) {
+        const endpoint = market.optima.baseUrl.replace(/\/+$/, "") +
+          (mode === "withdraw" ? "/payout.php" : "/initiate_jipay.php");
+        try {
+          const resp = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-API-Key": market.optima.apiKey,
+              ...(market.optima.apiSecret ? { "X-API-Secret": market.optima.apiSecret } : {})
+            },
+            body: JSON.stringify({
+              payment_account_id: market.optima.accountId || undefined,
+              phone: target,
+              amount,
+              currency: "USD",
+              country: cashierState.country,
+              method,
+              callback_url: market.optima.webhookUrl || undefined
+            })
+          });
+          gatewayNote = `OptimaPay POST (${resp.status}) sent to ${endpoint}`;
+        } catch (err) {
+          gatewayNote = `OptimaPay POST attempted (${err.message || "network/CORS"}); local ledger updated`;
+        }
+      }
+
+      if (mode === "deposit") setActiveBalance(bal + amount);
+      else setActiveBalance(bal - amount);
       updateTradesAndUI();
 
       log.style.display = "block";
       log.innerHTML = `
-        <strong style="color:#4ade80;">Prompt Sent to ${cashierState.country} (${mode.toUpperCase()})</strong><br/>
+        <strong style="color:#4ade80;">Prompt Sent to ${cashierState.country} (${mode.toUpperCase()} • ${market.accountMode.toUpperCase()})</strong><br/>
         Category: <strong>${cashierState.category.toUpperCase()}</strong> • Method: <strong>${method}</strong><br/>
-        Target: <strong>${target}</strong> • Amount: <strong>$${amount.toFixed(2)} USD</strong>
+        Target: <strong>${target}</strong> • Amount: <strong>$${amount.toFixed(2)} USD</strong> (Bonus: $0.00)<br/>
+        <span class="helper-note" style="display:block; margin:4px 0 0;">${gatewayNote}</span>
       `;
     }
 
     window.addEventListener("resize", drawChart);
+    loadOptimaSettings();
     syncAuthUI();
     seedCandles();
     renderCountries();
