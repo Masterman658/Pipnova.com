@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AfriFX Pro | Pan-African Trading Platform</title>
+  <title>pipnexo.com | Pan-African Trading Platform</title>
   <style>
     :root {
       --bg-dark: #0b0e14;
@@ -26,7 +26,7 @@
       padding: 10px 16px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
       position: sticky; top: 0; z-index: 50; flex-wrap: wrap; gap: 8px;
     }
-    .brand { font-weight: 800; font-size: 1.15rem; color: var(--accent); }
+    .brand { font-weight: 800; font-size: 1.15rem; color: var(--accent); letter-spacing: 0.3px; }
     .brand span { color: #fff; }
     .header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     select, button, input {
@@ -47,8 +47,7 @@
       padding: 12px; max-width: 1480px; margin: 0 auto;
     }
     @media (max-width: 960px) { .app-container { grid-template-columns: 1fr; } }
-
-    .chart-section {
+        .chart-section {
       background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px;
       display: flex; flex-direction: column; overflow: hidden;
     }
@@ -75,10 +74,61 @@
     }
     .control-group label { display: block; font-size: 0.76rem; color: var(--text-muted); margin-bottom: 4px; }
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .quick-amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin
-    <body>
+    .quick-amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+    .quick-btn { padding: 5px; font-size: 0.75rem; text-align: center; cursor: pointer; background: var(--bg-card); border-radius: 5px; }
+    .summary-box {
+      background: var(--bg-card); padding: 10px 12px; border-radius: 6px;
+      display: flex; flex-direction: column; gap: 5px; font-size: 0.8rem;
+    }
+    .summary-row { display: flex; justify-content: space-between; }
+    .trade-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-buy, .btn-sell {
+      padding: 14px 10px; border: none; border-radius: 8px; font-weight: 800;
+      font-size: 0.95rem; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center;
+    }
+    .btn-buy { background: var(--buy-green); }
+    .btn-buy:hover { background: var(--buy-hover); }
+    .btn-sell { background: var(--sell-red); }
+    .btn-sell:hover { background: var(--sell-hover); }
+
+    .panel-card {
+      grid-column: 1 / -1; background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px;
+    }
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--text-muted); font-weight: 600; }
+    .badge { padding: 3px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; }
+    .badge-buy { background: rgba(16,185,129,0.2); color: var(--buy-green); }
+    .badge-sell { background: rgba(239,68,68,0.2); color: var(--sell-red); }
+    .pnl-pos { color: var(--buy-green); font-weight: 700; }
+    .pnl-neg { color: var(--sell-red); font-weight: 700; }
+
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      z-index: 100; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px;
+      width: 100%; max-width: 420px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; }
+    .close-btn { background: none; border: none; color: var(--text-muted); font-size: 1.3rem; cursor: pointer; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--bg-card);
+      border-left: 4px solid var(--accent); padding: 12px 16px; border-radius: 6px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 200; display: none; font-size: 0.86rem; max-width: 340px;
+    }
+    footer {
+      text-align: center; padding: 16px; color: var(--text-muted); font-size: 0.78rem;
+      border-top: 1px solid var(--border); margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
   <header>
-    <div class="brand">Afri<span>FX</span> Pro</div>
+    <div class="brand">pip<span>nexo</span>.com</div>
     <div class="header-controls">
       <select id="countrySelect" onchange="changeCountry()">
         <option value="KES">Kenya (KES)</option>
@@ -241,10 +291,14 @@
     </section>
   </main>
 
+  <footer>
+    &copy; 2026 pipnexo.com &mdash; Pan-African Multi-Asset Trading Terminal. Trading leveraged instruments involves risk.
+  </footer>
+
   <div class="modal-overlay" id="walletModal">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>African Mobile Money & Bank</h3>
+        <h3>pipnexo.com Wallet &mdash; Mobile Money</h3>
         <button class="close-btn" onclick="closeModal('walletModal')">&times;</button>
       </div>
       <div style="display: flex; gap: 8px;">
@@ -270,7 +324,7 @@
   <div class="modal-overlay" id="authModal">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>Trader Account</h3>
+        <h3>pipnexo.com Trader Account</h3>
         <button class="close-btn" onclick="closeModal('authModal')">&times;</button>
       </div>
       <input type="email" id="userEmail" placeholder="Email Address" style="width: 100%;" />
@@ -280,7 +334,7 @@
   </div>
 
   <div class="toast" id="toastBox"></div>
-      <script>
+    <script>
     const AFRICA_CONFIG = {
       KES: { name: "Kenya", rate: 1, minStake: 100, quick: [100, 500, 2000, 5000], networks: ["M-Pesa Express", "Airtel Money Kenya", "Equity / KCB Bank"] },
       TZS: { name: "Tanzania", rate: 20, minStake: 2000, quick: [2000, 10000, 50000, 100000], networks: ["M-Pesa Vodacom", "Mixx by Yas (Tigo Pesa)", "Airtel Money TZ", "HaloPesa"] },
@@ -292,17 +346,16 @@
       ZMW: { name: "Zambia", rate: 0.21, minStake: 25, quick: [25, 100, 500, 1000], networks: ["MTN Money Zambia", "Airtel Money Zambia", "Zamtel Kwacha"] }
     };
 
-    // Add a Twelve Data key if you want live FX/Gold candles; crypto streams live without a key.
     const TWELVE_DATA_API_KEY = "";
 
     const ASSETS = {
-      "BTC/USDT": { symbol: "BTCUSDT", tdSymbol: "BTC/USD", tdInterval: "1min", source: "binance", decimals: 2 },
-      "ETH/USDT": { symbol: "ETHUSDT", tdSymbol: "ETH/USD", tdInterval: "1min", source: "binance", decimals: 2 },
-      "SOL/USDT": { symbol: "SOLUSDT", tdSymbol: "SOL/USD", tdInterval: "1min", source: "binance", decimals: 2 },
-      "EUR/USD":  { symbol: "EURUSD",  tdSymbol: "EUR/USD", tdInterval: "1min", source: "twelvedata", decimals: 5 },
-      "GBP/USD":  { symbol: "GBPUSD",  tdSymbol: "GBP/USD", tdInterval: "1min", source: "twelvedata", decimals: 5 },
-      "USD/JPY":  { symbol: "USDJPY",  tdSymbol: "USD/JPY", tdInterval: "1min", source: "twelvedata", decimals: 3 },
-      "XAU/USD":  { symbol: "XAUUSD",  tdSymbol: "XAU/USD", tdInterval: "1min", source: "twelvedata", decimals: 2 }
+      "BTC/USDT": { symbol: "BTCUSDT", tdSymbol: "BTC/USD", source: "binance", decimals: 2 },
+      "ETH/USDT": { symbol: "ETHUSDT", tdSymbol: "ETH/USD", source: "binance", decimals: 2 },
+      "SOL/USDT": { symbol: "SOLUSDT", tdSymbol: "SOL/USD", source: "binance", decimals: 2 },
+      "EUR/USD":  { symbol: "EURUSD",  tdSymbol: "EUR/USD", source: "twelvedata", decimals: 5 },
+      "GBP/USD":  { symbol: "GBPUSD",  tdSymbol: "GBP/USD", source: "twelvedata", decimals: 5 },
+      "USD/JPY":  { symbol: "USDJPY",  tdSymbol: "USD/JPY", source: "twelvedata", decimals: 3 },
+      "XAU/USD":  { symbol: "XAUUSD",  tdSymbol: "XAU/USD", source: "twelvedata", decimals: 2 }
     };
 
     const TF_MAP = {
@@ -319,7 +372,7 @@
       realUSD: 0,
       asset: "BTC/USDT",
       timeframe: "1m",
-      prices: {},     // latest mark price per asset
+      prices: {},
       candles: [],
       openPositions: [],
       closedPositions: [],
@@ -367,11 +420,7 @@
           const res = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${assetCfg.symbol}&interval=${tfCfg.binance}&limit=55`);
           const rows = await res.json();
           state.candles = rows.map(r => ({
-            time: r[0],
-            open: parseFloat(r[1]),
-            high: parseFloat(r[2]),
-            low: parseFloat(r[3]),
-            close: parseFloat(r[4])
+            time: r[0], open: parseFloat(r[1]), high: parseFloat(r[2]), low: parseFloat(r[3]), close: parseFloat(r[4])
           }));
           if (state.candles.length) {
             const last = state.candles[state.candles.length - 1].close;
@@ -390,20 +439,13 @@
           const msg = JSON.parse(event.data);
           if (!msg.k) return;
           const k = msg.k;
-          const c = {
-            time: k.t,
-            open: parseFloat(k.o),
-            high: parseFloat(k.h),
-            low: parseFloat(k.l),
-            close: parseFloat(k.c)
-          };
+          const c = { time: k.t, open: parseFloat(k.o), high: parseFloat(k.h), low: parseFloat(k.l), close: parseFloat(k.c) };
           state.prices[state.asset] = c.close;
           document.getElementById("livePriceDisplay").innerText = c.close.toFixed(getDecimals());
 
           const lastIdx = state.candles.length - 1;
-          if (lastIdx >= 0 && state.candles[lastIdx].time === c.time) {
-            state.candles[lastIdx] = c;
-          } else {
+          if (lastIdx >= 0 && state.candles[lastIdx].time === c.time) state.candles[lastIdx] = c;
+          else {
             state.candles.push(c);
             if (state.candles.length > 65) state.candles.shift();
           }
@@ -422,11 +464,7 @@
             const data = await res.json();
             if (Array.isArray(data.values)) {
               state.candles = data.values.slice().reverse().map(v => ({
-                time: v.datetime,
-                open: parseFloat(v.open),
-                high: parseFloat(v.high),
-                low: parseFloat(v.low),
-                close: parseFloat(v.close)
+                time: v.datetime, open: parseFloat(v.open), high: parseFloat(v.high), low: parseFloat(v.low), close: parseFloat(v.close)
               }));
               const last = state.candles[state.candles.length - 1].close;
               state.prices[state.asset] = last;
@@ -442,8 +480,7 @@
         state.pollTimer = setInterval(fetchTD, tfCfg.pollMs);
       }
     }
-
-    function selectAsset(name, el) {
+          function selectAsset(name, el) {
       document.querySelectorAll(".asset-tab").forEach(t => t.classList.remove("active"));
       if (el) el.classList.add("active");
       state.asset = name;
@@ -546,10 +583,112 @@
         if (p.sl) drawLevelLine(p.sl, "#ef4444", "SL");
         if (p.tp) drawLevelLine(p.tp, "#10b981", "TP");
       });
+      }
+          function selectAsset(name, el) {
+      document.querySelectorAll(".asset-tab").forEach(t => t.classList.remove("active"));
+      if (el) el.classList.add("active");
+      state.asset = name;
+      updateOrderPreview();
+      loadMarket();
     }
-  </script>
-      <script>
-    function changeCountry() {
+
+    function setTimeframe(tf, el) {
+      document.querySelectorAll(".tf-btn").forEach(b => b.classList.remove("active"));
+      if (el) el.classList.add("active");
+      state.timeframe = tf;
+      loadMarket();
+    }
+
+    function drawCandles() {
+      const canvas = document.getElementById("tradingCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = "#1a2233";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 5; i++) {
+        const y = (h / 5) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      if (!state.candles.length) {
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "13px sans-serif";
+        ctx.fillText("Waiting for market candles...", 20, 36);
+        return;
+      }
+
+      const extraLevels = [];
+      state.openPositions.filter(p => p.asset === state.asset).forEach(p => {
+        extraLevels.push(p.entryPrice);
+        if (p.sl) extraLevels.push(p.sl);
+        if (p.tp) extraLevels.push(p.tp);
+      });
+      const slInputVal = parseFloat(document.getElementById("slInput").value);
+      const tpInputVal = parseFloat(document.getElementById("tpInput").value);
+      if (slInputVal > 0) extraLevels.push(slInputVal);
+      if (tpInputVal > 0) extraLevels.push(tpInputVal);
+
+      const allPrices = [
+        ...state.candles.map(c => c.low),
+        ...state.candles.map(c => c.high),
+        ...extraLevels
+      ];
+      const min = Math.min(...allPrices);
+      const max = Math.max(...allPrices);
+      const range = (max - min) || 0.0001;
+      const padTop = 22, padBottom = 26;
+      const plotH = h - padTop - padBottom;
+      const plotW = w - 24;
+
+      const priceToY = (p) => padTop + (1 - (p - min) / range) * plotH;
+      const step = plotW / state.candles.length;
+      const bodyW = Math.max(3, Math.min(14, step * 0.65));
+
+      state.candles.forEach((c, idx) => {
+        const x = 12 + idx * step + step / 2;
+        const isBull = c.close >= c.open;
+        const color = isBull ? "#10b981" : "#ef4444";
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x, priceToY(c.high));
+        ctx.lineTo(x, priceToY(c.low));
+        ctx.stroke();
+
+        const top = Math.min(priceToY(c.open), priceToY(c.close));
+        const bodyH = Math.max(2, Math.abs(priceToY(c.close) - priceToY(c.open)));
+        ctx.fillStyle = color;
+        ctx.fillRect(x - bodyW / 2, top, bodyW, bodyH);
+      });
+
+      const drawLevelLine = (price, color, label) => {
+        if (!price || price <= 0) return;
+        const y = priceToY(price);
+        ctx.strokeStyle = color;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = color;
+        ctx.font = "11px sans-serif";
+        ctx.fillText(`${label}: ${price.toFixed(getDecimals())}`, 14, Math.max(14, y - 4));
+      };
+
+      if (slInputVal > 0) drawLevelLine(slInputVal, "#ef4444", "SL Preview");
+      if (tpInputVal > 0) drawLevelLine(tpInputVal, "#10b981", "TP Preview");
+
+      state.openPositions.filter(p => p.asset === state.asset).forEach(p => {
+        drawLevelLine(p.entryPrice, "#38bdf8", `${p.side} Entry`);
+        if (p.sl) drawLevelLine(p.sl, "#ef4444", "SL");
+        if (p.tp) drawLevelLine(p.tp, "#10b981", "TP");
+      });
+      }
+          function changeCountry() {
       state.currency = document.getElementById("countrySelect").value;
       const cfg = AFRICA_CONFIG[state.currency];
       document.getElementById("stakeCurrencyLabel").innerText = state.currency;
@@ -559,7 +698,6 @@
 
       document.getElementById("quickAmounts").innerHTML =
         cfg.quick.map(amt => `<div class="quick-btn" onclick="setStake(${amt})">${amt}</div>`).join("");
-
       document.getElementById("paymentMethodSelect").innerHTML =
         cfg.networks.map(n => `<option value="${n}">${n}</option>`).join("");
 
@@ -580,9 +718,7 @@
       showToast(`Switched to ${state.account.toUpperCase()} Account`);
     }
 
-    function getCurrentBalanceUSD() {
-      return state.account === "demo" ? state.demoUSD : state.realUSD;
-    }
+    function getCurrentBalanceUSD() { return state.account === "demo" ? state.demoUSD : state.realUSD; }
 
     function adjustBalanceUSD(deltaUSD) {
       if (state.account === "demo") state.demoUSD += deltaUSD;
@@ -590,17 +726,14 @@
       updateBalanceUI();
     }
 
-    function updateBalanceUI() {
-      document.getElementById("balanceDisplay").innerText = formatMoney(getCurrentBalanceUSD());
-    }
+    function updateBalanceUI() { document.getElementById("balanceDisplay").innerText = formatMoney(getCurrentBalanceUSD()); }
 
     function calcPnLUSD(pos, markPrice) {
       if (!markPrice || !pos.entryPrice) return 0;
       const pctMove = pos.side === "BUY"
         ? (markPrice - pos.entryPrice) / pos.entryPrice
         : (pos.entryPrice - markPrice) / pos.entryPrice;
-      const rawPnl = pos.marginUSD * pos.leverage * pctMove;
-      return Math.max(-pos.marginUSD, rawPnl);
+      return Math.max(-pos.marginUSD, pos.marginUSD * pos.leverage * pctMove);
     }
 
     function updateOrderPreview() {
@@ -620,11 +753,12 @@
       }
 
       const marginUSD = stakeLocal / AFRICA_CONFIG[state.currency].rate;
+      const sideGuess = tp && tp < mark ? "SELL" : "BUY";
       document.getElementById("estTpDisplay").innerText = tp
-        ? formatMoney(calcPnLUSD({ side: "BUY", marginUSD, leverage: lev, entryPrice: mark }, tp))
+        ? formatMoney(calcPnLUSD({ side: sideGuess, marginUSD, leverage: lev, entryPrice: mark }, tp))
         : "--";
       document.getElementById("estSlDisplay").innerText = sl
-        ? formatMoney(calcPnLUSD({ side: "BUY", marginUSD, leverage: lev, entryPrice: mark }, sl))
+        ? formatMoney(calcPnLUSD({ side: sl > mark ? "SELL" : "BUY", marginUSD, leverage: lev, entryPrice: mark }, sl))
         : "--";
       drawCandles();
     }
@@ -635,14 +769,10 @@
 
       const cfg = AFRICA_CONFIG[state.currency];
       const stakeLocal = parseFloat(document.getElementById("stakeInput").value);
-      if (!stakeLocal || stakeLocal < cfg.minStake) {
-        return showToast(`Minimum margin is ${state.currency} ${cfg.minStake}`);
-      }
+      if (!stakeLocal || stakeLocal < cfg.minStake) return showToast(`Minimum margin is ${state.currency} ${cfg.minStake}`);
 
       const marginUSD = stakeLocal / cfg.rate;
-      if (marginUSD > getCurrentBalanceUSD()) {
-        return showToast("Insufficient balance. Please deposit first.");
-      }
+      if (marginUSD > getCurrentBalanceUSD()) return showToast("Insufficient balance. Please deposit first.");
 
       const sl = parseFloat(document.getElementById("slInput").value) || null;
       const tp = parseFloat(document.getElementById("tpInput").value) || null;
@@ -660,15 +790,8 @@
       const lev = parseFloat(document.getElementById("leverageSelect").value) || 1;
 
       state.openPositions.unshift({
-        id: Date.now(),
-        asset: state.asset,
-        side,
-        marginUSD,
-        leverage: lev,
-        entryPrice: mark,
-        sl,
-        tp,
-        account: state.account
+        id: Date.now(), asset: state.asset, side, marginUSD, leverage: lev,
+        entryPrice: mark, sl, tp, account: state.account
       });
 
       showToast(`${side} ${state.asset} opened @ ${mark.toFixed(getDecimals())}`);
@@ -689,13 +812,8 @@
       updateBalanceUI();
 
       state.closedPositions.unshift({
-        id: pos.id,
-        asset: pos.asset,
-        side: pos.side,
-        entryPrice: pos.entryPrice,
-        exitPrice,
-        reason,
-        pnlUSD
+        id: pos.id, asset: pos.asset, side: pos.side,
+        entryPrice: pos.entryPrice, exitPrice, reason, pnlUSD
       });
 
       showToast(`Closed ${pos.asset} (${reason}): ${formatMoney(pnlUSD)}`);
@@ -813,7 +931,7 @@
       state.user = email;
       document.getElementById("authBtn").innerText = email.split("@")[0];
       closeModal("authModal");
-      showToast(`Signed in as ${email}`);
+      showToast(`Signed in to pipnexo.com as ${email}`);
     }
 
     function showToast(msg) {
@@ -828,4 +946,3 @@
   </script>
 </body>
 </html>
-    
