@@ -6,21 +6,13 @@
   <title>pipnexo.com | Pan-African Trading Platform</title>
   <style>
     :root {
-      --bg-dark: #0b0e14;
-      --bg-panel: #131722;
-      --bg-card: #1c2230;
-      --border: #2a3245;
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --accent: #f59e0b;
-      --buy-green: #10b981;
-      --buy-hover: #059669;
-      --sell-red: #ef4444;
-      --sell-hover: #dc2626;
+      --bg-dark: #0b0e14; --bg-panel: #131722; --bg-card: #1c2230;
+      --border: #2a3245; --text-main: #f1f5f9; --text-muted: #94a3b8;
+      --accent: #f59e0b; --buy-green: #10b981; --buy-hover: #059669;
+      --sell-red: #ef4444; --sell-hover: #dc2626;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg-dark); color: var(--text-main); overflow-x: hidden; }
-
     header {
       display: flex; justify-content: space-between; align-items: center;
       padding: 10px 16px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
@@ -41,13 +33,11 @@
     .btn-primary { background: var(--accent); color: #000; font-weight: 700; border: none; cursor: pointer; }
     .btn-outline { background: transparent; border: 1px solid var(--border); cursor: pointer; }
     .btn-close-pos { background: #334155; color: #fff; border: none; padding: 5px 9px; border-radius: 4px; cursor: pointer; font-size: 0.75rem; }
-
     .app-container {
-      display: grid; grid-template-columns: 1fr 340px; gap: 12px;
+      display: grid; grid-template-columns: 1fr 350px; gap: 12px;
       padding: 12px; max-width: 1480px; margin: 0 auto;
     }
     @media (max-width: 960px) { .app-container { grid-template-columns: 1fr; } }
-
     .chart-section {
       background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px;
       display: flex; flex-direction: column; overflow: hidden;
@@ -68,15 +58,16 @@
     }
     .live-price-tag { font-family: monospace; font-size: 1rem; font-weight: 700; color: var(--buy-green); }
     canvas { width: 100%; height: 390px; display: block; background: #0d111a; }
-
     .trade-panel {
       background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px;
-      padding: 14px; display: flex; flex-direction: column; gap: 11px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
     }
-    .control-group label { display: block; font-size: 0.76rem; color: var(--text-muted); margin-bottom: 4px; }
+    .control-group label { display: block; font-size: 0.76rem; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; }
+    .sl-label { color: #fca5a5 !important; }
+    .tp-label { color: #6ee7b7 !important; }
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .quick-amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
-    .quick-btn { padding: 5px; font-size: 0.75rem; text-align: center; cursor: pointer; background: var(--bg-card); border-radius: 5px; }
+    .quick-btn { padding: 5px; font-size: 0.74rem; text-align: center; cursor: pointer; background: var(--bg-card); border-radius: 5px; border: 1px solid var(--border); }
     .summary-box {
       background: var(--bg-card); padding: 10px 12px; border-radius: 6px;
       display: flex; flex-direction: column; gap: 5px; font-size: 0.8rem;
@@ -91,7 +82,6 @@
     .btn-buy:hover { background: var(--buy-hover); }
     .btn-sell { background: var(--sell-red); }
     .btn-sell:hover { background: var(--sell-hover); }
-
     .panel-card {
       grid-column: 1 / -1; background: var(--bg-panel); border: 1px solid var(--border);
       border-radius: 8px; padding: 14px;
@@ -105,7 +95,6 @@
     .badge-sell { background: rgba(239,68,68,0.2); color: var(--sell-red); }
     .pnl-pos { color: var(--buy-green); font-weight: 700; }
     .pnl-neg { color: var(--sell-red); font-weight: 700; }
-
     .modal-overlay {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       z-index: 100; align-items: center; justify-content: center; padding: 16px;
@@ -186,6 +175,7 @@
         <input type="number" id="stakeInput" value="500" min="1" step="any" style="width: 100%; font-weight: bold;" oninput="updateOrderPreview()" />
         <div class="quick-amounts" id="quickAmounts"></div>
       </div>
+
       <div class="control-group">
         <label>Leverage</label>
         <select id="leverageSelect" style="width: 100%;" onchange="updateOrderPreview()">
@@ -196,45 +186,55 @@
           <option value="100">100x</option>
         </select>
       </div>
+
       <div class="two-col">
         <div class="control-group">
-          <label>Stop Loss Price</label>
-          <input type="number" id="slInput" placeholder="Optional" step="any" style="width: 100%;" oninput="updateOrderPreview()" />
+          <label class="sl-label">Stop Loss (SL)</label>
+          <input type="number" id="slInput" placeholder="SL price" step="any" style="width: 100%; border-color: #7f1d1d;" oninput="updateOrderPreview()" />
+          <div class="quick-amounts" style="grid-template-columns: 1fr 1fr;">
+            <div class="quick-btn" onclick="applyQuickSL(-0.005)">-0.5%</div>
+            <div class="quick-btn" onclick="applyQuickSL(-0.01)">-1.0%</div>
+          </div>
         </div>
         <div class="control-group">
-          <label>Take Profit Price</label>
-          <input type="number" id="tpInput" placeholder="Optional" step="any" style="width: 100%;" oninput="updateOrderPreview()" />
+          <label class="tp-label">Take Profit (TP)</label>
+          <input type="number" id="tpInput" placeholder="TP price" step="any" style="width: 100%; border-color: #065f46;" oninput="updateOrderPreview()" />
+          <div class="quick-amounts" style="grid-template-columns: 1fr 1fr;">
+            <div class="quick-btn" onclick="applyQuickTP(0.005)">+0.5%</div>
+            <div class="quick-btn" onclick="applyQuickTP(0.01)">+1.0%</div>
+          </div>
         </div>
       </div>
+
       <div class="summary-box">
         <div class="summary-row">
           <span style="color: var(--text-muted);">Position Size</span>
           <strong id="posSizeDisplay">--</strong>
         </div>
         <div class="summary-row">
-          <span style="color: var(--text-muted);">Est. TP Gain</span>
+          <span style="color: var(--text-muted);">Take Profit Target</span>
           <strong class="pnl-pos" id="estTpDisplay">--</strong>
         </div>
         <div class="summary-row">
-          <span style="color: var(--text-muted);">Est. SL Loss</span>
+          <span style="color: var(--text-muted);">Stop Loss Trigger</span>
           <strong class="pnl-neg" id="estSlDisplay">--</strong>
         </div>
       </div>
+
       <div class="trade-buttons">
-        <button class="btn-buy" onclick="openPosition('BUY')">
+        <button type="button" class="btn-buy" onclick="openPosition('BUY')">
           BUY / LONG
           <span style="font-size: 0.72rem; font-weight: 500; margin-top: 2px;">Price rises</span>
         </button>
-        <button class="btn-sell" onclick="openPosition('SELL')">
+        <button type="button" class="btn-sell" onclick="openPosition('SELL')">
           SELL / SHORT
           <span style="font-size: 0.72rem; font-weight: 500; margin-top: 2px;">Price falls</span>
         </button>
       </div>
     </aside>
-
-    <section class="panel-card">
+        <section class="panel-card">
       <div style="display: flex; justify-content: space-between; align-items: center;">
-        <h3 style="font-size: 0.95rem;">Open Positions (Auto SL / TP Active)</h3>
+        <h3 style="font-size: 0.95rem;">Open Positions (Auto Stop Loss & Take Profit Active)</h3>
         <span style="font-size: 0.8rem; color: var(--text-muted);" id="openPosCount">0 Open</span>
       </div>
       <div class="table-wrap">
@@ -313,7 +313,7 @@
   </div>
 
   <div class="toast" id="toastBox"></div>
-              <script>
+    <script>
     const AFRICA_CONFIG = {
       KES: { name: "Kenya", rate: 1, minStake: 100, quick: [100, 500, 2000, 5000], networks: ["M-Pesa Express", "Airtel Money Kenya", "Equity / KCB Bank"] },
       TZS: { name: "Tanzania", rate: 20, minStake: 2000, quick: [2000, 10000, 50000, 100000], networks: ["M-Pesa Vodacom", "Mixx by Yas (Tigo Pesa)", "Airtel Money TZ", "HaloPesa"] },
@@ -352,6 +352,8 @@
       user: null, ws: null, pollTimer: null, tickTimer: null, lastTickAt: 0
     };
 
+    Object.keys(ASSETS).forEach(k => { state.prices[k] = ASSETS[k].fallbackPrice; });
+
     function getDecimals(assetKey = state.asset) {
       return (ASSETS[assetKey] && ASSETS[assetKey].decimals) || 2;
     }
@@ -379,10 +381,10 @@
       const list = [];
       for (let i = count; i > 0; i--) {
         const open = p;
-        const drift = (Math.random() - 0.49) * basePrice * 0.0007;
+        const drift = (Math.random() - 0.49) * basePrice * 0.0008;
         const close = Math.max(0.0001, open + drift);
-        const high = Math.max(open, close) + Math.random() * basePrice * 0.00035;
-        const low = Math.min(open, close) - Math.random() * basePrice * 0.00035;
+        const high = Math.max(open, close) + Math.random() * basePrice * 0.0004;
+        const low = Math.min(open, close) - Math.random() * basePrice * 0.0004;
         list.push({ bucket: Math.floor((nowSec - i * stepSec) / stepSec), open, high, low, close });
         p = close;
       }
@@ -390,28 +392,28 @@
     }
 
     function applyLiveTick(assetKey, nextPrice, forceNewBucket = false) {
-      if (!nextPrice || nextPrice <= 0) return;
+      if (!nextPrice || isNaN(nextPrice) || nextPrice <= 0) return;
       state.prices[assetKey] = nextPrice;
       state.lastTickAt = Date.now();
       if (assetKey === state.asset) {
         document.getElementById("livePriceDisplay").innerText = nextPrice.toFixed(getDecimals(assetKey));
-      }
-      if (!state.candles.length) state.candles = seedInitialCandles(nextPrice, 40);
+        if (!state.candles.length) state.candles = seedInitialCandles(nextPrice, 40);
 
-      const tfCfg = TF_MAP[state.timeframe] || TF_MAP["5s"];
-      const bucket = Math.floor(Math.floor(Date.now() / 1000) / tfCfg.candleSec);
-      const last = state.candles[state.candles.length - 1];
+        const tfCfg = TF_MAP[state.timeframe] || TF_MAP["5s"];
+        const bucket = Math.floor(Math.floor(Date.now() / 1000) / tfCfg.candleSec);
+        const last = state.candles[state.candles.length - 1];
 
-      if (!last || forceNewBucket || bucket > last.bucket) {
-        const startOpen = last ? last.close : nextPrice;
-        state.candles.push({
-          bucket, open: startOpen, high: Math.max(startOpen, nextPrice), low: Math.min(startOpen, nextPrice), close: nextPrice
-        });
-        if (state.candles.length > 60) state.candles.shift();
-      } else {
-        last.close = nextPrice;
-        if (nextPrice > last.high) last.high = nextPrice;
-        if (nextPrice < last.low) last.low = nextPrice;
+        if (!last || forceNewBucket || bucket > last.bucket) {
+          const startOpen = last ? last.close : nextPrice;
+          state.candles.push({
+            bucket, open: startOpen, high: Math.max(startOpen, nextPrice), low: Math.min(startOpen, nextPrice), close: nextPrice
+          });
+          if (state.candles.length > 60) state.candles.shift();
+        } else {
+          last.close = nextPrice;
+          if (nextPrice > last.high) last.high = nextPrice;
+          if (nextPrice < last.low) last.low = nextPrice;
+        }
       }
       onPriceUpdate(assetKey, nextPrice);
     }
@@ -419,21 +421,26 @@
     function startActiveHeartbeat() {
       if (state.tickTimer) clearInterval(state.tickTimer);
       state.tickTimer = setInterval(() => {
-        const current = state.prices[state.asset] || (ASSETS[state.asset] && ASSETS[state.asset].fallbackPrice) || 100;
-        const scale = (Date.now() - state.lastTickAt) > 4000 ? 0.00035 : 0.00008;
-        applyLiveTick(state.asset, Math.max(0.0001, current + (Math.random() - 0.495) * current * scale), false);
-      }, 900);
+        Object.keys(ASSETS).forEach(sym => {
+          const cur = state.prices[sym] || ASSETS[sym].fallbackPrice;
+          const isCurrent = sym === state.asset;
+          const quiet = (Date.now() - state.lastTickAt) > 3500;
+          const scale = isCurrent ? (quiet ? 0.00045 : 0.00014) : 0.0002;
+          const nextP = Math.max(0.0001, cur + (Math.random() - 0.495) * cur * scale);
+          applyLiveTick(sym, nextP, false);
+        });
+      }, 850);
     }
 
     async function loadMarket() {
       cleanupFeed();
       const assetCfg = ASSETS[state.asset];
       const tfCfg = TF_MAP[state.timeframe] || TF_MAP["5s"];
-      const initialPrice = state.prices[state.asset] || assetCfg.fallbackPrice || 100;
+      const initialPrice = state.prices[state.asset] || assetCfg.fallbackPrice;
       state.candles = seedInitialCandles(initialPrice, 40);
       state.prices[state.asset] = initialPrice;
       document.getElementById("livePriceDisplay").innerText = initialPrice.toFixed(getDecimals());
-      document.getElementById("feedStatus").innerText = `Active ${state.asset} (${state.timeframe})...`;
+      document.getElementById("feedStatus").innerText = `Active ${state.asset} (${state.timeframe})`;
       startActiveHeartbeat();
       drawCandles();
 
@@ -473,10 +480,12 @@
         document.getElementById("feedStatus").innerText = `Active ${state.asset} (${state.timeframe})`;
       }
     }
-                    function selectAsset(name, el) {
+          function selectAsset(name, el) {
       document.querySelectorAll(".asset-tab").forEach(t => t.classList.remove("active"));
       if (el) el.classList.add("active");
       state.asset = name;
+      document.getElementById("slInput").value = "";
+      document.getElementById("tpInput").value = "";
       updateOrderPreview();
       loadMarket();
     }
@@ -486,6 +495,20 @@
       if (el) el.classList.add("active");
       state.timeframe = tf;
       loadMarket();
+    }
+
+    function applyQuickSL(pct) {
+      const mark = state.prices[state.asset];
+      if (!mark) return;
+      document.getElementById("slInput").value = (mark * (1 + pct)).toFixed(getDecimals());
+      updateOrderPreview();
+    }
+
+    function applyQuickTP(pct) {
+      const mark = state.prices[state.asset];
+      if (!mark) return;
+      document.getElementById("tpInput").value = (mark * (1 + pct)).toFixed(getDecimals());
+      updateOrderPreview();
     }
 
     function drawCandles() {
@@ -498,16 +521,14 @@
       const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      ctx.strokeStyle = "#1a2233";
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = "#1a2233"; ctx.lineWidth = 1;
       for (let i = 1; i < 5; i++) {
         const y = (h / 5) * i;
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
       }
 
       if (!state.candles.length) {
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = "13px sans-serif";
+        ctx.fillStyle = "#94a3b8"; ctx.font = "13px sans-serif";
         ctx.fillText("Loading active candles...", 20, 36);
         return;
       }
@@ -538,8 +559,7 @@
         const color = isBull ? "#10b981" : "#ef4444";
         const isLast = idx === state.candles.length - 1;
 
-        ctx.strokeStyle = color;
-        ctx.lineWidth = isLast ? 2 : 1.5;
+        ctx.strokeStyle = color; ctx.lineWidth = isLast ? 2 : 1.5;
         ctx.beginPath(); ctx.moveTo(x, priceToY(c.high)); ctx.lineTo(x, priceToY(c.low)); ctx.stroke();
 
         const top = Math.min(priceToY(c.open), priceToY(c.close));
@@ -548,8 +568,7 @@
         ctx.fillRect(x - bodyW / 2, top, bodyW, bodyH);
 
         if (isLast) {
-          ctx.strokeStyle = "#f59e0b";
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.5;
           ctx.strokeRect(x - bodyW / 2 - 1, top - 1, bodyW + 2, bodyH + 2);
         }
       });
@@ -557,10 +576,8 @@
       const lastCandle = state.candles[state.candles.length - 1];
       if (lastCandle) {
         const curY = priceToY(lastCandle.close);
-        ctx.strokeStyle = "rgba(245, 158, 11, 0.55)";
-        ctx.setLineDash([3, 3]);
-        ctx.beginPath(); ctx.moveTo(0, curY); ctx.lineTo(w, curY); ctx.stroke();
-        ctx.setLineDash([]);
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.55)"; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(0, curY); ctx.lineTo(w, curY); ctx.stroke(); ctx.setLineDash([]);
       }
 
       const drawLevelLine = (price, color, label) => {
@@ -572,15 +589,16 @@
         ctx.fillText(`${label}: ${price.toFixed(getDecimals())}`, 14, Math.max(14, y - 4));
       };
 
-      if (slInputVal > 0) drawLevelLine(slInputVal, "#ef4444", "SL Preview");
-      if (tpInputVal > 0) drawLevelLine(tpInputVal, "#10b981", "TP Preview");
+      if (slInputVal > 0) drawLevelLine(slInputVal, "#ef4444", "SL");
+      if (tpInputVal > 0) drawLevelLine(tpInputVal, "#10b981", "TP");
       state.openPositions.filter(p => p.asset === state.asset).forEach(p => {
         drawLevelLine(p.entryPrice, "#38bdf8", `${p.side} Entry`);
-        if (p.sl) drawLevelLine(p.sl, "#ef4444", "SL");
-        if (p.tp) drawLevelLine(p.tp, "#10b981", "TP");
+        if (p.sl) drawLevelLine(p.sl, "#ef4444", "Active SL");
+        if (p.tp) drawLevelLine(p.tp, "#10b981", "Active TP");
       });
-                }
-                    function changeCountry() {
+    }
+
+    function changeCountry() {
       state.currency = document.getElementById("countrySelect").value;
       const cfg = AFRICA_CONFIG[state.currency];
       document.getElementById("stakeCurrencyLabel").innerText = state.currency;
@@ -624,10 +642,12 @@
       const stakeLocal = parseFloat(document.getElementById("stakeInput").value) || 0;
       const lev = parseFloat(document.getElementById("leverageSelect").value) || 1;
       const mark = state.prices[state.asset] || 0;
-      const sl = parseFloat(document.getElementById("slInput").value) || null;
-      const tp = parseFloat(document.getElementById("tpInput").value) || null;
-      document.getElementById("posSizeDisplay").innerText = `${state.currency} ${(stakeLocal * lev).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+      const slRaw = parseFloat(document.getElementById("slInput").value);
+      const tpRaw = parseFloat(document.getElementById("tpInput").value);
+      const sl = (!isNaN(slRaw) && slRaw > 0) ? slRaw : null;
+      const tp = (!isNaN(tpRaw) && tpRaw > 0) ? tpRaw : null;
 
+      document.getElementById("posSizeDisplay").innerText = `${state.currency} ${(stakeLocal * lev).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
       if (!mark || stakeLocal <= 0) {
         document.getElementById("estTpDisplay").innerText = "--";
         document.getElementById("estSlDisplay").innerText = "--";
@@ -636,8 +656,9 @@
       }
 
       const marginUSD = stakeLocal / AFRICA_CONFIG[state.currency].rate;
+      const sideEst = tp && tp < mark ? "SELL" : "BUY";
       document.getElementById("estTpDisplay").innerText = tp
-        ? formatMoney(calcPnLUSD({ side: tp < mark ? "SELL" : "BUY", marginUSD, leverage: lev, entryPrice: mark }, tp))
+        ? formatMoney(calcPnLUSD({ side: sideEst, marginUSD, leverage: lev, entryPrice: mark }, tp))
         : "--";
       document.getElementById("estSlDisplay").innerText = sl
         ? formatMoney(calcPnLUSD({ side: sl > mark ? "SELL" : "BUY", marginUSD, leverage: lev, entryPrice: mark }, sl))
@@ -654,19 +675,22 @@
       const marginUSD = stakeLocal / cfg.rate;
       if (marginUSD > getCurrentBalanceUSD()) return showToast("Insufficient balance. Please deposit first.");
 
-      const sl = parseFloat(document.getElementById("slInput").value) || null;
-      const tp = parseFloat(document.getElementById("tpInput").value) || null;
+      const slRaw = parseFloat(document.getElementById("slInput").value);
+      const tpRaw = parseFloat(document.getElementById("tpInput").value);
+      const sl = (!isNaN(slRaw) && slRaw > 0) ? slRaw : null;
+      const tp = (!isNaN(tpRaw) && tpRaw > 0) ? tpRaw : null;
+
       if (sl !== null && ((side === "BUY" && sl >= mark) || (side === "SELL" && sl <= mark))) {
-        return showToast("Stop Loss direction does not match order side.");
+        return showToast(side === "BUY" ? "BUY Stop Loss must be below price." : "SELL Stop Loss must be above price.");
       }
       if (tp !== null && ((side === "BUY" && tp <= mark) || (side === "SELL" && tp >= mark))) {
-        return showToast("Take Profit direction does not match order side.");
+        return showToast(side === "BUY" ? "BUY Take Profit must be above price." : "SELL Take Profit must be below price.");
       }
 
       adjustBalanceUSD(-marginUSD);
       const lev = parseFloat(document.getElementById("leverageSelect").value) || 1;
       state.openPositions.unshift({
-        id: Date.now(), asset: state.asset, side, marginUSD, leverage: lev,
+        id: Date.now() + Math.random(), asset: state.asset, side, marginUSD, leverage: lev,
         entryPrice: mark, sl, tp, account: state.account
       });
       showToast(`${side} ${state.asset} opened @ ${mark.toFixed(getDecimals())}`);
@@ -703,7 +727,11 @@
         else if (hitSL) toTrigger.push({ id: p.id, reason: "Stop Loss Hit", price: p.sl });
       });
       toTrigger.forEach(t => closePosition(t.id, t.reason, t.price));
-      renderOpenPositions(); updateOrderPreview(); drawCandles();
+      if (assetKey === state.asset) {
+        renderOpenPositions();
+        updateOrderPreview();
+        drawCandles();
+      }
     }
 
     function renderOpenPositions() {
@@ -723,7 +751,8 @@
             <td><span class="badge ${p.side === 'BUY' ? 'badge-buy' : 'badge-sell'}">${p.side}</span></td>
             <td>${formatMoney(p.marginUSD)}</td><td>${p.leverage}x</td>
             <td>${p.entryPrice.toFixed(dec)}</td><td>${mark.toFixed(dec)}</td>
-            <td>${p.sl ? p.sl.toFixed(dec) : "-"}</td><td>${p.tp ? p.tp.toFixed(dec) : "-"}</td>
+            <td style="color:#fca5a5;">${p.sl ? p.sl.toFixed(dec) : "-"}</td>
+            <td style="color:#6ee7b7;">${p.tp ? p.tp.toFixed(dec) : "-"}</td>
             <td class="${pnl >= 0 ? 'pnl-pos' : 'pnl-neg'}">${formatMoney(pnl)}</td>
             <td><button class="btn-close-pos" onclick="closePosition(${p.id})">Close</button></td>
           </tr>
