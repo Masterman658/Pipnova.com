@@ -20,16 +20,21 @@
       --border: rgba(255,255,255,0.1);
     }
     * { box-sizing: border-box; }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: radial-gradient(circle at top, #101b36, var(--bg) 65%);
       color: var(--text);
       min-height: 100vh;
-      padding: 12px;
+      padding: 10px;
     }
     .shell {
-      max-width: 920px;
+      max-width: 960px;
+      width: 100%;
       margin: 0 auto;
       display: grid;
       gap: 12px;
@@ -38,45 +43,72 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 12px 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .topbar-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
     }
     .brand-tap {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 800;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
       color: var(--accent);
       cursor: pointer;
       user-select: none;
-      padding: 4px 8px;
-      border-radius: 8px;
-      background: rgba(56, 189, 248, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
     }
-    .stats {
+    .nav-actions {
       display: flex;
-      gap: 10px;
+      gap: 6px;
       flex-wrap: wrap;
       align-items: center;
-      font-size: 0.9rem;
+    }
+    .nav-btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-btn:hover { border-color: var(--accent); color: #bae6fd; }
+    .nav-btn.dep { border-color: rgba(34,197,94,0.45); color: #86efac; }
+    .nav-btn.wit { border-color: rgba(245,158,11,0.45); color: #fde68a; }
+    .nav-btn.logout { border-color: rgba(239,68,68,0.5); color: #fca5a5; }
+    .stats {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 0.82rem;
     }
     .pill {
       background: var(--panel-2);
       border: 1px solid var(--border);
-      padding: 6px 12px;
+      padding: 5px 10px;
       border-radius: 999px;
       font-weight: 700;
+      white-space: nowrap;
     }
     .pill.usd { color: #4ade80; }
-    .grid-main {
+        .grid-main {
       display: grid;
-      grid-template-columns: 1.75fr 1fr;
+      grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
       gap: 12px;
     }
+    .grid-main > * { min-width: 0; }
     @media (max-width: 780px) {
       .grid-main { grid-template-columns: 1fr; }
     }
@@ -84,35 +116,91 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 14px;
+      padding: 13px;
+      min-width: 0;
     }
     .card-title {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       color: var(--accent);
       font-weight: 700;
       margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chart-controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .mini-toggle {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-toggle.active {
+      border-color: var(--accent);
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.16);
+    }
+    .chart-wrap {
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #060a14;
     }
     canvas#candleCanvas {
       width: 100%;
-      height: 310px;
-      background: #060a14;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      height: 280px;
       display: block;
     }
-        label {
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 9px;
+    }
+    @media (max-width: 520px) {
+      .calc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .calc-box {
+      background: #090e1c;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 9px;
+    }
+    .calc-lbl {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .calc-val {
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    label {
       display: block;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
       margin-bottom: 4px;
     }
     input, select {
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
       padding: 10px 11px;
       border-radius: 9px;
       border: 1px solid var(--border);
@@ -130,9 +218,9 @@
     .btn-buy, .btn-sell {
       border: none;
       border-radius: 10px;
-      padding: 13px;
+      padding: 12px;
       font-weight: 800;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       color: #fff;
       cursor: pointer;
     }
@@ -150,12 +238,13 @@
       color: #041220;
       cursor: pointer;
     }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
     .positions-list {
-      max-height: 190px;
+      max-height: 175px;
       overflow-y: auto;
       display: grid;
       gap: 8px;
-      margin-top: 8px;
+      margin-top: 6px;
     }
     .pos-item {
       background: var(--panel-2);
@@ -165,7 +254,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       gap: 8px;
     }
     .close-btn {
@@ -177,6 +266,7 @@
       cursor: pointer;
       font-size: 0.78rem;
       font-weight: 700;
+      flex-shrink: 0;
     }
     .country-box {
       max-height: 145px;
@@ -184,23 +274,25 @@
       border: 1px solid var(--border);
       border-radius: 9px;
       background: #090e1c;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .country-row {
       padding: 8px 11px;
       display: flex;
       justify-content: space-between;
+      align-items: center;
       cursor: pointer;
       border-bottom: 1px solid rgba(255,255,255,0.05);
       font-size: 0.88rem;
     }
+    .country-row:last-child { border-bottom: none; }
     .country-row:hover, .country-row.active {
       background: rgba(56, 189, 248, 0.16);
       color: #bae6fd;
     }
     .cat-row {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
       margin-bottom: 10px;
     }
@@ -210,15 +302,17 @@
       border: 1px solid var(--border);
       background: #090e1c;
       color: var(--muted);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
+      text-align: center;
     }
     .cat-pill.active {
       border-color: var(--accent);
       color: var(--text);
       background: rgba(56, 189, 248, 0.16);
     }
+    .helper-note { font-size: 0.78rem; color: var(--muted); margin-bottom: 8px; }
     .log-box {
       background: #090e1c;
       border: 1px solid var(--border);
@@ -228,46 +322,75 @@
       color: #cbd5e1;
       margin-top: 8px;
       display: none;
+      word-break: break-word;
     }
     .admin-panel {
       display: none;
-      border: 1px solid rgba(245, 158, 11, 0.5);
+      border: 1px solid rgba(245, 158, 11, 0.55);
       background: #1a1508;
+    }
+    .auth-panel {
+      display: none;
+      border: 1px solid rgba(56, 189, 248, 0.45);
     }
   </style>
 </head>
 <body>
   <div class="shell">
-    <!-- Tap pipnexo.com to open Passcode / Settings Panel -->
+    <!-- Top Bar: pipnexo.com (Passcode 979254@) + Register/Login/Logout + Deposit/Withdrawal -->
     <div class="topbar">
-      <div class="brand-tap" id="brandLogo" title="Tap to open Settings Panel">pipnexo.com</div>
+      <div class="topbar-row">
+        <div class="brand-tap" id="brandLogo" title="Tap to open Settings Panel">pipnexo.com</div>
+        <div class="nav-actions" id="topAuthActions">
+          <button class="nav-btn" id="btnRegister" onclick="openAuthBox('register')">Register</button>
+          <button class="nav-btn" id="btnLogin" onclick="openAuthBox('login')">Log In</button>
+          <button class="nav-btn logout" id="btnLogout" style="display:none;" onclick="logoutUser()">Log Out</button>
+          <button class="nav-btn dep" onclick="jumpCashier('deposit')">Deposit</button>
+          <button class="nav-btn wit" onclick="jumpCashier('withdraw')">Withdrawal</button>
+        </div>
+      </div>
       <div class="stats">
+        <span class="pill" id="userBadge">Guest Mode</span>
         <span class="pill" id="pairPricePill">EUR/USD: 1.08500</span>
         <span class="pill usd" id="equityPill">Balance: $500.00 USD</span>
         <span class="pill" id="pnlPill">Live P/L: $0.00</span>
       </div>
     </div>
 
-    <!-- Secret Passcode & Settings Panel (Passcode: 979254@) -->
+    <!-- Register / Log In Panel -->
+    <div class="card auth-panel" id="authPanel">
+      <div class="card-title">
+        <span id="authTitle">Account Log In</span>
+        <button class="close-btn" onclick="closeAuthBox()">Close</button>
+      </div>
+      <label for="authEmail">Email or Phone Number</label>
+      <input type="text" id="authEmail" placeholder="Enter email or phone" />
+      <label for="authPassword">Password</label>
+      <input type="password" id="authPassword" placeholder="Enter password" />
+      <button class="btn-primary" id="authSubmitBtn" onclick="submitAuth()">Log In</button>
+      <div class="log-box" id="authMsg"></div>
+    </div>
+
+    <!-- Secret Admin Panel: Tap pipnexo.com + Passcode 979254@ -->
     <div class="card admin-panel" id="adminPanel">
       <div class="card-title" style="color:var(--gold);">
-        <span>Admin Settings Panel (pipnexo.com)</span>
-        <button class="close-btn" onclick="closeAdminPanel()">Lock / Hide</button>
+        <span>pipnexo.com Settings Panel</span>
+        <button class="close-btn" onclick="closeAdminPanel()">Hide / Lock</button>
       </div>
       <div id="adminLockView">
-        <label for="adminPassInput">Enter Admin Passcode</label>
-        <input type="password" id="adminPassInput" placeholder="Enter passcode to unlock settings" />
-        <button class="btn-primary" onclick="unlockAdmin()">Unlock Panel</button>
+        <label for="adminPassInput">Enter Passcode</label>
+        <input type="password" id="adminPassInput" placeholder="Enter passcode to unlock" />
+        <button class="btn-primary" onclick="unlockAdmin()">Unlock Settings</button>
         <div class="log-box" id="adminLockMsg"></div>
       </div>
       <div id="adminControlsView" style="display:none;">
         <div class="grid-main">
           <div>
-            <label for="outcomeModeSelect">Trade Outcome Engine</label>
+            <label for="outcomeModeSelect">Trade Outcome Control</label>
             <select id="outcomeModeSelect" onchange="updateAdminSettings()">
-              <option value="normal">Normal Live Market</option>
-              <option value="force_win">Favor / Win Active Trades</option>
-              <option value="force_loss">Favor / Loss Active Trades</option>
+              <option value="normal">Normal Market</option>
+              <option value="force_win">Win Active Trades</option>
+              <option value="force_loss">Loss Active Trades</option>
             </select>
           </div>
           <div>
@@ -275,46 +398,81 @@
             <input type="number" id="volatilityRange" min="1" max="10" value="4" onchange="updateAdminSettings()" />
           </div>
         </div>
-        <label for="setBalanceInput">Set Account Balance (USD $)</label>
+        <label for="setBalanceInput">Set Balance (USD $)</label>
         <input type="number" id="setBalanceInput" step="0.01" placeholder="e.g. 1000.00" />
-        <button class="btn-primary" onclick="applyAdminBalance()">Update USD Balance</button>
-        <div class="log-box" id="adminStatusMsg" style="display:block;">Admin panel active. All markets in USD ($).</div>
+        <button class="btn-primary" onclick="applyAdminBalance()">Save USD Balance</button>
+        <div class="log-box" id="adminStatusMsg" style="display:block;">Settings unlocked. Currency: USD ($).</div>
       </div>
     </div>
 
-    <!-- Main Chart + Buy / Sell Execution -->
+    <!-- Main Chart + Movement Graph/Calculations + BUY/SELL -->
     <div class="grid-main">
       <div class="card">
         <div class="card-title">
           <span>Live Candlestick Chart</span>
-          <select id="assetSelect" style="width:auto; margin:0; padding:5px 8px;" onchange="switchAsset()">
-            <option value="EUR/USD">EUR/USD</option>
-            <option value="GBP/USD">GBP/USD</option>
-            <option value="USD/JPY">USD/JPY</option>
-            <option value="XAU/USD (Gold)">XAU/USD (Gold)</option>
-            <option value="BTC/USD">BTC/USD</option>
-          </select>
+          <div class="chart-controls">
+            <button class="mini-toggle active" id="toggleEmaBtn" onclick="toggleIndicator('ema')">EMA (10) Graph</button>
+            <button class="mini-toggle active" id="toggleLineBtn" onclick="toggleIndicator('closeLine')">Close Graph</button>
+            <select id="assetSelect" style="width:auto; margin:0; padding:5px 8px;" onchange="switchAsset()">
+              <option value="EUR/USD">EUR/USD</option>
+              <option value="GBP/USD">GBP/USD</option>
+              <option value="USD/JPY">USD/JPY</option>
+              <option value="XAU/USD (Gold)">XAU/USD (Gold)</option>
+              <option value="BTC/USD">BTC/USD</option>
+            </select>
+          </div>
         </div>
-        <canvas id="candleCanvas" width="560" height="310"></canvas>
+
+        <div class="chart-wrap">
+          <canvas id="candleCanvas"></canvas>
+        </div>
+
+        <!-- Real-Time Candle Movement Calculations -->
+        <div class="calc-grid" id="candleCalcGrid">
+          <div class="calc-box">
+            <div class="calc-lbl">Candle Move (Δ)</div>
+            <div class="calc-val" id="calcDelta">+0.00000</div>
+          </div>
+          <div class="calc-box">
+            <div class="calc-lbl">Move %</div>
+            <div class="calc-val" id="calcPct">+0.00%</div>
+          </div>
+          <div class="calc-box">
+            <div class="calc-lbl">Candle Range (H-L)</div>
+            <div class="calc-val" id="calcRange">0.00000</div>
+          </div>
+          <div class="calc-box">
+            <div class="calc-lbl">Open / Close</div>
+            <div class="calc-val" id="calcOC">- / -</div>
+          </div>
+          <div class="calc-box">
+            <div class="calc-lbl">EMA (10) Trend</div>
+            <div class="calc-val" id="calcEma">-</div>
+          </div>
+          <div class="calc-box">
+            <div class="calc-lbl">10-Bar Momentum</div>
+            <div class="calc-val" id="calcMom">-</div>
+          </div>
+        </div>
 
         <div class="card-title" style="margin-top:12px;">
           <span>Open Trades</span>
           <span id="openCountBadge">0 Active</span>
         </div>
         <div class="positions-list" id="positionsList">
-          <div class="pos-item" style="color:var(--muted);">No open trades yet. Click BUY or SELL to place a trade.</div>
+          <div class="pos-item" style="color:var(--muted);">No open trades yet. Tap BUY or SELL to open one.</div>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title">Order Execution (USD)</div>
-        <label for="stakeInput">Stake / Lot Amount (USD $)</label>
+        <div class="card-title">Trade Execution (USD)</div>
+        <label for="stakeInput">Stake Amount (USD $)</label>
         <input type="number" id="stakeInput" value="25" min="1" step="1" />
 
-        <label for="tpPipsInput">Take Profit Target ($ USD)</label>
+        <label for="tpPipsInput">Take Profit ($ USD)</label>
         <input type="number" id="tpPipsInput" value="15" min="1" step="1" />
 
-        <label for="slPipsInput">Stop Loss Limit ($ USD)</label>
+        <label for="slPipsInput">Stop Loss ($ USD)</label>
         <input type="number" id="slPipsInput" value="10" min="1" step="1" />
 
         <div class="trade-actions">
@@ -326,53 +484,54 @@
       </div>
     </div>
 
-    <!-- All African Countries + US Cashier (USD Currency + Prompts Across All Countries) -->
-    <div class="card">
+    <!-- Cashier Section (Deposit & Withdrawal top shortcuts jump here) -->
+    <div class="card" id="cashierSection">
       <div class="card-title">
-        <span>All African Countries + United States Cashier (USD $)</span>
+        <span>Cashier — All African Countries & US (USD $)</span>
         <span id="cashierCountryBadge">Select Country First</span>
       </div>
 
       <div class="grid-main">
         <div>
-          <label for="cashierMode">Action</label>
+          <label for="cashierMode">Transaction Type</label>
           <select id="cashierMode" onchange="updateCashierButton()">
             <option value="deposit">Deposit (USD)</option>
             <option value="withdraw">Withdraw (USD)</option>
           </select>
 
-          <label for="countryFilter">1. Search & Select Country (Africa + US)</label>
-          <input type="text" id="countryFilter" placeholder="Type country name (e.g. Kenya, Nigeria, United States)..." oninput="renderCountries()" />
+          <label for="countryFilter">1. Search & Select Country First</label>
+          <input type="text" id="countryFilter" placeholder="Search country (e.g. Kenya, Tanzania, Nigeria, US)..." oninput="renderCountries()" />
           <div class="country-box" id="countryBox"></div>
+          <div class="helper-note" id="countrySelectionHint">Select a country above first to unlock payment methods.</div>
         </div>
 
-        <div>
-          <label>2. Payment Category (Mobile Money, Banks, All Others)</label>
+        <div id="cashierMethodGroup" style="opacity:0.6;">
+          <label>2. Category (Mobile Money, Banks, All Others)</label>
           <div class="cat-row">
             <button class="cat-pill active" id="c-mobile" onclick="setCashierCat('mobile')">Mobile Money</button>
             <button class="cat-pill" id="c-banks" onclick="setCashierCat('banks')">Banks</button>
             <button class="cat-pill" id="c-other" onclick="setCashierCat('other')">All Others</button>
           </div>
 
-          <label for="cashierMethod">3. Select Method</label>
-          <select id="cashierMethod"></select>
+          <label for="cashierMethod">3. Payment Method</label>
+          <select id="cashierMethod" disabled></select>
 
           <label for="cashierTarget">4. Account / Phone / Wallet Details</label>
-          <input type="text" id="cashierTarget" placeholder="Enter mobile number, bank account, or wallet ID" />
+          <input type="text" id="cashierTarget" placeholder="Select country first" disabled />
 
-          <label for="cashierAmount">5. Amount in USD ($)</label>
-          <input type="number" id="cashierAmount" min="1" step="0.01" placeholder="e.g. 50.00" />
+          <label for="cashierAmount">5. Amount (USD $)</label>
+          <input type="number" id="cashierAmount" min="1" step="0.01" placeholder="Enter USD amount, e.g. 25.00" disabled />
 
-          <button class="btn-primary" id="cashierPromptBtn" onclick="sendCountryPrompt()">
-            Send Payment Prompt (USD)
+          <button class="btn-primary" id="cashierPromptBtn" onclick="sendCountryPrompt()" disabled>
+            Select Country First
           </button>
         </div>
       </div>
 
       <div class="log-box" id="cashierLog"></div>
     </div>
-  </div>
-    <script>
+            </div>
+              <script>
     const ADMIN_PASSCODE = "979254@";
 
     const ASSETS = {
@@ -389,14 +548,122 @@
       balanceUsd: 500.00,
       trades: [],
       outcomeMode: "normal",
-      volatility: 4
+      volatility: 4,
+      showEma: true,
+      showCloseLine: true,
+      user: null,
+      authMode: "login"
     };
+
+    function openAuthBox(mode) {
+      market.authMode = mode;
+      document.getElementById("authPanel").style.display = "block";
+      document.getElementById("authTitle").textContent =
+        mode === "register" ? "Create Account (Register)" : "Account Log In";
+      document.getElementById("authSubmitBtn").textContent =
+        mode === "register" ? "Register Account" : "Log In";
+      document.getElementById("authMsg").style.display = "none";
+      document.getElementById("authPanel").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function closeAuthBox() {
+      document.getElementById("authPanel").style.display = "none";
+    }
+
+    function submitAuth() {
+      const idVal = document.getElementById("authEmail").value.trim();
+      const pwVal = document.getElementById("authPassword").value.trim();
+      const msg = document.getElementById("authMsg");
+      if (!idVal || !pwVal) {
+        msg.style.display = "block";
+        msg.innerHTML = `<span style="color:#f87171;">Enter both email/phone and password.</span>`;
+        return;
+      }
+      market.user = idVal;
+      syncAuthUI();
+      msg.style.display = "block";
+      msg.innerHTML = `<span style="color:#4ade80;">${market.authMode === "register" ? "Registered & logged in" : "Logged in"} as <strong>${idVal}</strong>.</span>`;
+      setTimeout(closeAuthBox, 700);
+    }
+
+    function logoutUser() {
+      market.user = null;
+      syncAuthUI();
+    }
+
+    function syncAuthUI() {
+      const loggedIn = Boolean(market.user);
+      document.getElementById("btnRegister").style.display = loggedIn ? "none" : "inline-block";
+      document.getElementById("btnLogin").style.display = loggedIn ? "none" : "inline-block";
+      document.getElementById("btnLogout").style.display = loggedIn ? "inline-block" : "none";
+      document.getElementById("userBadge").textContent = loggedIn ? `User: ${market.user}` : "Guest Mode";
+    }
+
+    function jumpCashier(mode) {
+      const sel = document.getElementById("cashierMode");
+      sel.value = mode;
+      updateCashierButton();
+      document.getElementById("cashierSection").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function toggleIndicator(key) {
+      if (key === "ema") {
+        market.showEma = !market.showEma;
+        document.getElementById("toggleEmaBtn").classList.toggle("active", market.showEma);
+      } else if (key === "closeLine") {
+        market.showCloseLine = !market.showCloseLine;
+        document.getElementById("toggleLineBtn").classList.toggle("active", market.showCloseLine);
+      }
+      drawChart();
+    }
+
+    function computeEmaArray(period = 10) {
+      if (!market.candles.length) return [];
+      const k = 2 / (period + 1);
+      const out = [market.candles[0].close];
+      for (let i = 1; i < market.candles.length; i++) {
+        out.push(market.candles[i].close * k + out[i - 1] * (1 - k));
+      }
+      return out;
+    }
+
+    function updateCandleCalculations(emaArr) {
+      const cfg = ASSETS[market.asset];
+      const dec = cfg.decimals;
+      const last = market.candles[market.candles.length - 1];
+      const delta = last.close - last.open;
+      const pct = last.open ? (delta / last.open) * 100 : 0;
+      const range = last.high - last.low;
+      const sign = delta >= 0 ? "+" : "";
+      const col = delta >= 0 ? "#4ade80" : "#f87171";
+
+      const elDelta = document.getElementById("calcDelta");
+      elDelta.textContent = `${sign}${delta.toFixed(dec)}`;
+      elDelta.style.color = col;
+
+      const elPct = document.getElementById("calcPct");
+      elPct.textContent = `${sign}${pct.toFixed(2)}%`;
+      elPct.style.color = col;
+
+      document.getElementById("calcRange").textContent = range.toFixed(dec);
+      document.getElementById("calcOC").textContent = `${last.open.toFixed(dec)} / ${last.close.toFixed(dec)}`;
+
+      const lastEma = emaArr.length ? emaArr[emaArr.length - 1] : last.close;
+      document.getElementById("calcEma").textContent = lastEma.toFixed(dec);
+
+      const lookbackIdx = Math.max(0, market.candles.length - 11);
+      const basePx = market.candles[lookbackIdx].close;
+      const momDiff = last.close - basePx;
+      const elMom = document.getElementById("calcMom");
+      elMom.textContent = `${momDiff >= 0 ? "+" : ""}${momDiff.toFixed(dec)}`;
+      elMom.style.color = momDiff >= 0 ? "#4ade80" : "#f87171";
+    }
 
     function seedCandles() {
       const cfg = ASSETS[market.asset];
       let p = cfg.price;
       market.candles = [];
-      for (let i = 0; i < 42; i++) {
+      for (let i = 0; i < 36; i++) {
         const open = p;
         const delta = (Math.random() - 0.48) * cfg.step * 4;
         const close = Math.max(0.0001, open + delta);
@@ -424,13 +691,8 @@
 
       if (Math.random() < 0.14) {
         const nextOpen = last.close;
-        market.candles.push({
-          open: nextOpen,
-          close: nextOpen,
-          high: nextOpen,
-          low: nextOpen
-        });
-        if (market.candles.length > 50) market.candles.shift();
+        market.candles.push({ open: nextOpen, close: nextOpen, high: nextOpen, low: nextOpen });
+        if (market.candles.length > 44) market.candles.shift();
       }
       updateTradesAndUI();
       drawChart();
@@ -471,7 +733,7 @@
       });
 
       fb.style.display = "block";
-      fb.innerHTML = `Opened <strong>${side}</strong> on <strong>${market.asset}</strong> for <strong>$${stake.toFixed(2)} USD</strong> @ ${entry.toFixed(ASSETS[market.asset].decimals)}`;
+      fb.innerHTML = `Opened <strong>${side}</strong> (${market.asset}) for <strong>$${stake.toFixed(2)} USD</strong> @ ${entry.toFixed(ASSETS[market.asset].decimals)}`;
       updateTradesAndUI();
     }
 
@@ -497,9 +759,7 @@
         const pctMove = (diff / (t.entry || 1)) * 1200 * dir;
         t.pnl = Number((t.stake * pctMove).toFixed(2));
         floatingPnl += t.pnl;
-        if (t.pnl >= t.tp || t.pnl <= -t.sl) {
-          closedIds.push(t.id);
-        }
+        if (t.pnl >= t.tp || t.pnl <= -t.sl) closedIds.push(t.id);
       });
 
       closedIds.forEach(id => closeTrade(id));
@@ -513,7 +773,7 @@
 
       const listEl = document.getElementById("positionsList");
       if (!market.trades.length) {
-        listEl.innerHTML = `<div class="pos-item" style="color:var(--muted);">No open trades yet. Click BUY or SELL to place a trade.</div>`;
+        listEl.innerHTML = `<div class="pos-item" style="color:var(--muted);">No open trades yet. Tap BUY or SELL to open one.</div>`;
         return;
       }
       listEl.innerHTML = market.trades.map(t => {
@@ -530,32 +790,55 @@
 
     function drawChart() {
       const canvas = document.getElementById("candleCanvas");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const cssW = Math.max(260, rect.width || 520);
+      const cssH = 280;
+
+      if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+      }
+
       const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const emaArr = computeEmaArray(10);
+      updateCandleCalculations(emaArr);
 
       const highs = market.candles.map(c => c.high);
       const lows = market.candles.map(c => c.low);
-      const maxP = Math.max(...highs);
-      const minP = Math.min(...lows);
+      const maxP = Math.max(...highs, ...(market.showEma ? emaArr : []));
+      const minP = Math.min(...lows, ...(market.showEma ? emaArr : []));
       const span = Math.max(0.00001, maxP - minP);
 
       const padTop = 16;
-      const padBot = 22;
-      const plotH = h - padTop - padBot;
+      const padBot = 20;
+      const plotH = cssH - padTop - padBot;
       const yFor = val => padTop + ((maxP - val) / span) * plotH;
 
-      const stepX = (w - 20) / market.candles.length;
-      const candleW = Math.max(4, stepX * 0.62);
+      ctx.strokeStyle = "rgba(148,163,184,0.12)";
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const gy = padTop + (plotH / 4) * g;
+        ctx.beginPath();
+        ctx.moveTo(8, gy);
+        ctx.lineTo(cssW - 8, gy);
+        ctx.stroke();
+      }
+
+      const stepX = (cssW - 16) / market.candles.length;
+      const candleW = Math.max(3, stepX * 0.62);
+      const xCenter = i => 8 + i * stepX + stepX / 2;
 
       market.candles.forEach((c, i) => {
-        const x = 10 + i * stepX + stepX / 2;
+        const x = xCenter(i);
         const bull = c.close >= c.open;
         const col = bull ? "#22c55e" : "#ef4444";
 
         ctx.strokeStyle = col;
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
         ctx.moveTo(x, yFor(c.high));
         ctx.lineTo(x, yFor(c.low));
@@ -566,6 +849,44 @@
         ctx.fillStyle = col;
         ctx.fillRect(x - candleW / 2, topY, candleW, Math.max(2, botY - topY));
       });
+
+      if (market.showCloseLine) {
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        market.candles.forEach((c, i) => {
+          const x = xCenter(i);
+          const y = yFor(c.close);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      if (market.showEma && emaArr.length) {
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        emaArr.forEach((val, i) => {
+          const x = xCenter(i);
+          const y = yFor(val);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      const lastPx = currentPrice();
+      const ly = yFor(lastPx);
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(8, ly);
+      ctx.lineTo(cssW - 8, ly);
+      ctx.stroke();
+      ctx.restore();
     }
 
     function switchAsset() {
@@ -575,7 +896,6 @@
       drawChart();
     }
 
-    // Admin Panel access by tapping pipnexo.com
     document.getElementById("brandLogo").addEventListener("click", () => {
       const panel = document.getElementById("adminPanel");
       panel.style.display = "block";
@@ -590,7 +910,7 @@
         document.getElementById("adminControlsView").style.display = "block";
       } else {
         msg.style.display = "block";
-        msg.innerHTML = `<span style="color:#f87171;">Invalid passcode.</span>`;
+        msg.innerHTML = `<span style="color:#f87171;">Incorrect passcode.</span>`;
       }
     }
 
@@ -614,10 +934,10 @@
       if (!isNaN(val) && val >= 0) {
         market.balanceUsd = val;
         updateTradesAndUI();
-        document.getElementById("adminStatusMsg").textContent = `Balance updated to $${val.toFixed(2)} USD.`;
+        document.getElementById("adminStatusMsg").textContent = `Balance set to $${val.toFixed(2)} USD.`;
       }
     }
-          const ALL_COUNTRIES = [
+                    const ALL_COUNTRIES = [
       "United States",
       "Algeria", "Angola", "Benin", "Botswana", "Burkina Faso", "Burundi",
       "Cabo Verde", "Cameroon", "Central African Republic", "Chad", "Comoros",
@@ -661,8 +981,18 @@
     function pickCashierCountry(c) {
       cashierState.country = c;
       document.getElementById("cashierCountryBadge").textContent = `${c} • USD ($)`;
+      document.getElementById("countrySelectionHint").textContent =
+        `Selected: ${c} • Currency: USD ($) • Ready to send prompts across Mobile Money, Banks & All Others`;
+      document.getElementById("cashierMethodGroup").style.opacity = "1";
+      document.getElementById("cashierMethod").disabled = false;
+      document.getElementById("cashierTarget").disabled = false;
+      document.getElementById("cashierTarget").placeholder = `Enter ${c} phone, bank account, or wallet ID`;
+      document.getElementById("cashierAmount").disabled = false;
+      document.getElementById("cashierPromptBtn").disabled = false;
+
       renderCountries();
       fillCashierMethods();
+      updateCashierButton();
     }
 
     function setCashierCat(cat) {
@@ -670,11 +1000,11 @@
       ["mobile", "banks", "other"].forEach(k => {
         document.getElementById("c-" + k).classList.toggle("active", k === cat);
       });
-      fillCashierMethods();
+      if (cashierState.country) fillCashierMethods();
     }
 
     function fillCashierMethods() {
-      const c = cashierState.country || "Selected Country";
+      const c = cashierState.country || "Country";
       let list = [];
       if (cashierState.category === "mobile") {
         list = [...(LOCAL_MOBILE[cashierState.country] || ["Mobile Money Prompt", "Regional Telecom Rail"]), `${c} Mobile Prompt`];
@@ -688,6 +1018,7 @@
     }
 
     function updateCashierButton() {
+      if (!cashierState.country) return;
       const mode = document.getElementById("cashierMode").value;
       document.getElementById("cashierPromptBtn").textContent =
         mode === "deposit" ? "Send Deposit Prompt (USD)" : "Send Withdrawal Prompt (USD)";
@@ -702,7 +1033,7 @@
 
       if (!cashierState.country) {
         log.style.display = "block";
-        log.innerHTML = `<span style="color:#f87171;">Select a country first from the list.</span>`;
+        log.innerHTML = `<span style="color:#f87171;">Select a country first.</span>`;
         return;
       }
       if (!target || !amount || amount <= 0) {
@@ -723,11 +1054,13 @@
       log.style.display = "block";
       log.innerHTML = `
         <strong style="color:#4ade80;">Prompt Sent to ${cashierState.country} (${mode.toUpperCase()})</strong><br/>
-        Method (${cashierState.category.toUpperCase()}): <strong>${method}</strong> • Target: <strong>${target}</strong><br/>
-        Amount: <strong>$${amount.toFixed(2)} USD</strong> (Currency: USD across all countries)
+        Category: <strong>${cashierState.category.toUpperCase()}</strong> • Method: <strong>${method}</strong><br/>
+        Target: <strong>${target}</strong> • Amount: <strong>$${amount.toFixed(2)} USD</strong>
       `;
     }
 
+    window.addEventListener("resize", drawChart);
+    syncAuthUI();
     seedCandles();
     renderCountries();
     fillCashierMethods();
