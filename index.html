@@ -162,14 +162,28 @@
     }
     canvas#candleCanvas {
       width: 100%;
-      height: 280px;
+      height: 290px;
       display: block;
+    }
+    .zone-hint-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 0.75rem;
+    }
+    .zone-chip {
+      background: #090e1c;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 8px;
+      color: #cbd5e1;
     }
     .calc-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 7px;
-      margin-top: 9px;
+      margin-top: 8px;
     }
     @media (max-width: 520px) {
       .calc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -405,14 +419,13 @@
       </div>
     </div>
 
-    <!-- Main Chart + Movement Graph/Calculations + BUY/SELL -->
+    <!-- Main Chart + Supply/Demand Zone Hints + Calculations + BUY/SELL -->
     <div class="grid-main">
       <div class="card">
         <div class="card-title">
           <span>Live Candlestick Chart</span>
           <div class="chart-controls">
-            <button class="mini-toggle active" id="toggleEmaBtn" onclick="toggleIndicator('ema')">EMA (10) Graph</button>
-            <button class="mini-toggle active" id="toggleLineBtn" onclick="toggleIndicator('closeLine')">Close Graph</button>
+            <button class="mini-toggle active" id="toggleZonesBtn" onclick="toggleZones()">Supply / Demand Zones</button>
             <select id="assetSelect" style="width:auto; margin:0; padding:5px 8px;" onchange="switchAsset()">
               <option value="EUR/USD">EUR/USD</option>
               <option value="GBP/USD">GBP/USD</option>
@@ -425,6 +438,13 @@
 
         <div class="chart-wrap">
           <canvas id="candleCanvas"></canvas>
+        </div>
+
+        <!-- Supply / Demand / Flip Area Hint Strip -->
+        <div class="zone-hint-bar" id="zoneHintBar">
+          <span class="zone-chip" id="hintSupply">Supply Zone: -</span>
+          <span class="zone-chip" id="hintFlip">Flip Area: -</span>
+          <span class="zone-chip" id="hintDemand">Demand Zone: -</span>
         </div>
 
         <!-- Real-Time Candle Movement Calculations -->
@@ -446,8 +466,8 @@
             <div class="calc-val" id="calcOC">- / -</div>
           </div>
           <div class="calc-box">
-            <div class="calc-lbl">EMA (10) Trend</div>
-            <div class="calc-val" id="calcEma">-</div>
+            <div class="calc-lbl">Swing High / Low</div>
+            <div class="calc-val" id="calcSwing">- / -</div>
           </div>
           <div class="calc-box">
             <div class="calc-lbl">10-Bar Momentum</div>
@@ -530,8 +550,8 @@
 
       <div class="log-box" id="cashierLog"></div>
     </div>
-            </div>
-              <script>
+  </div>
+    <script>
     const ADMIN_PASSCODE = "979254@";
 
     const ASSETS = {
@@ -549,8 +569,7 @@
       trades: [],
       outcomeMode: "normal",
       volatility: 4,
-      showEma: true,
-      showCloseLine: true,
+      showZones: true,
       user: null,
       authMode: "login"
     };
@@ -606,28 +625,31 @@
       document.getElementById("cashierSection").scrollIntoView({ behavior: "smooth" });
     }
 
-    function toggleIndicator(key) {
-      if (key === "ema") {
-        market.showEma = !market.showEma;
-        document.getElementById("toggleEmaBtn").classList.toggle("active", market.showEma);
-      } else if (key === "closeLine") {
-        market.showCloseLine = !market.showCloseLine;
-        document.getElementById("toggleLineBtn").classList.toggle("active", market.showCloseLine);
-      }
+    function toggleZones() {
+      market.showZones = !market.showZones;
+      document.getElementById("toggleZonesBtn").classList.toggle("active", market.showZones);
       drawChart();
     }
 
-    function computeEmaArray(period = 10) {
-      if (!market.candles.length) return [];
-      const k = 2 / (period + 1);
-      const out = [market.candles[0].close];
-      for (let i = 1; i < market.candles.length; i++) {
-        out.push(market.candles[i].close * k + out[i - 1] * (1 - k));
-      }
-      return out;
+    function getZoneLevels() {
+      const highs = market.candles.map(c => c.high);
+      const lows = market.candles.map(c => c.low);
+      const maxP = Math.max(...highs);
+      const minP = Math.min(...lows);
+      const span = Math.max(0.00001, maxP - minP);
+      return {
+        supplyTop: maxP - span * 0.08,
+        supplyBot: maxP - span * 0.17,
+        flipTop: minP + span * 0.54,
+        flipBot: minP + span * 0.46,
+        demandTop: minP + span * 0.18,
+        demandBot: minP + span * 0.08,
+        swingHigh: maxP,
+        swingLow: minP
+      };
     }
 
-    function updateCandleCalculations(emaArr) {
+    function updateCandleCalculations(zones) {
       const cfg = ASSETS[market.asset];
       const dec = cfg.decimals;
       const last = market.candles[market.candles.length - 1];
@@ -647,9 +669,7 @@
 
       document.getElementById("calcRange").textContent = range.toFixed(dec);
       document.getElementById("calcOC").textContent = `${last.open.toFixed(dec)} / ${last.close.toFixed(dec)}`;
-
-      const lastEma = emaArr.length ? emaArr[emaArr.length - 1] : last.close;
-      document.getElementById("calcEma").textContent = lastEma.toFixed(dec);
+      document.getElementById("calcSwing").textContent = `${zones.swingHigh.toFixed(dec)} / ${zones.swingLow.toFixed(dec)}`;
 
       const lookbackIdx = Math.max(0, market.candles.length - 11);
       const basePx = market.candles[lookbackIdx].close;
@@ -657,6 +677,10 @@
       const elMom = document.getElementById("calcMom");
       elMom.textContent = `${momDiff >= 0 ? "+" : ""}${momDiff.toFixed(dec)}`;
       elMom.style.color = momDiff >= 0 ? "#4ade80" : "#f87171";
+
+      document.getElementById("hintSupply").textContent = `Supply: ${zones.supplyBot.toFixed(dec)} - ${zones.supplyTop.toFixed(dec)}`;
+      document.getElementById("hintFlip").textContent = `Flip Area: ${zones.flipBot.toFixed(dec)} - ${zones.flipTop.toFixed(dec)}`;
+      document.getElementById("hintDemand").textContent = `Demand: ${zones.demandBot.toFixed(dec)} - ${zones.demandTop.toFixed(dec)}`;
     }
 
     function seedCandles() {
@@ -793,7 +817,7 @@
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
       const cssW = Math.max(260, rect.width || 520);
-      const cssH = 280;
+      const cssH = 290;
 
       if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
         canvas.width = Math.round(cssW * dpr);
@@ -804,31 +828,53 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, cssW, cssH);
 
-      const emaArr = computeEmaArray(10);
-      updateCandleCalculations(emaArr);
+      const zones = getZoneLevels();
+      updateCandleCalculations(zones);
 
-      const highs = market.candles.map(c => c.high);
-      const lows = market.candles.map(c => c.low);
-      const maxP = Math.max(...highs, ...(market.showEma ? emaArr : []));
-      const minP = Math.min(...lows, ...(market.showEma ? emaArr : []));
+      const maxP = zones.swingHigh;
+      const minP = zones.swingLow;
       const span = Math.max(0.00001, maxP - minP);
 
       const padTop = 16;
       const padBot = 20;
+      const rightPad = 76;
+      const plotW = Math.max(80, cssW - rightPad - 10);
       const plotH = cssH - padTop - padBot;
       const yFor = val => padTop + ((maxP - val) / span) * plotH;
 
+      // Subtle grid lines
       ctx.strokeStyle = "rgba(148,163,184,0.12)";
       ctx.lineWidth = 1;
       for (let g = 0; g <= 4; g++) {
         const gy = padTop + (plotH / 4) * g;
         ctx.beginPath();
         ctx.moveTo(8, gy);
-        ctx.lineTo(cssW - 8, gy);
+        ctx.lineTo(plotW, gy);
         ctx.stroke();
       }
 
-      const stepX = (cssW - 16) / market.candles.length;
+      // Supply / Flip / Demand zone hints (inspired by chart zones)
+      if (market.showZones) {
+        const drawBand = (topP, botP, fillCol, borderCol, labelText) => {
+          const y1 = yFor(topP);
+          const y2 = yFor(botP);
+          const bh = Math.max(6, y2 - y1);
+          ctx.fillStyle = fillCol;
+          ctx.fillRect(8, y1, plotW - 8, bh);
+          ctx.strokeStyle = borderCol;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(8, y1, plotW - 8, bh);
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = "600 10px system-ui, sans-serif";
+          ctx.fillText(labelText, 14, Math.min(cssH - 8, y1 + 11));
+        };
+
+        drawBand(zones.supplyTop, zones.supplyBot, "rgba(239, 68, 68, 0.14)", "rgba(239, 68, 68, 0.45)", "Supply");
+        drawBand(zones.flipTop, zones.flipBot, "rgba(148, 163, 184, 0.12)", "rgba(148, 163, 184, 0.35)", "Flip area");
+        drawBand(zones.demandTop, zones.demandBot, "rgba(34, 197, 94, 0.14)", "rgba(34, 197, 94, 0.45)", "Demand");
+      }
+
+      const stepX = (plotW - 12) / market.candles.length;
       const candleW = Math.max(3, stepX * 0.62);
       const xCenter = i => 8 + i * stepX + stepX / 2;
 
@@ -850,32 +896,7 @@
         ctx.fillRect(x - candleW / 2, topY, candleW, Math.max(2, botY - topY));
       });
 
-      if (market.showCloseLine) {
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        market.candles.forEach((c, i) => {
-          const x = xCenter(i);
-          const y = yFor(c.close);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-      }
-
-      if (market.showEma && emaArr.length) {
-        ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        emaArr.forEach((val, i) => {
-          const x = xCenter(i);
-          const y = yFor(val);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-      }
-
+      // Live price line + right axis badge (no yellow line)
       const lastPx = currentPrice();
       const ly = yFor(lastPx);
       ctx.save();
@@ -884,9 +905,15 @@
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(8, ly);
-      ctx.lineTo(cssW - 8, ly);
+      ctx.lineTo(plotW, ly);
       ctx.stroke();
       ctx.restore();
+
+      ctx.fillStyle = "#e11d48";
+      ctx.fillRect(plotW + 4, ly - 10, rightPad - 8, 20);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 10px system-ui, sans-serif";
+      ctx.fillText(lastPx.toFixed(ASSETS[market.asset].decimals), plotW + 8, ly + 3);
     }
 
     function switchAsset() {
@@ -937,7 +964,7 @@
         document.getElementById("adminStatusMsg").textContent = `Balance set to $${val.toFixed(2)} USD.`;
       }
     }
-                    const ALL_COUNTRIES = [
+          const ALL_COUNTRIES = [
       "United States",
       "Algeria", "Angola", "Benin", "Botswana", "Burkina Faso", "Burundi",
       "Cabo Verde", "Cameroon", "Central African Republic", "Chad", "Comoros",
