@@ -601,10 +601,12 @@
 
       <div class="log-box" id="cashierLog"></div>
     </div>
-          </div>
-                 <script>
+  </div>
+    <script>
     const ADMIN_PASSCODE = "979254@";
     const OPTIMA_STORAGE_KEY = "pipnexo_optimapay_config_v1";
+    const USERS_STORAGE_KEY = "pipnexo_registered_users_v1";
+    const SESSION_STORAGE_KEY = "pipnexo_active_session_v1";
 
     const ASSETS = {
       "EUR/USD": { price: 1.08500, step: 0.0004, decimals: 5 },
@@ -618,17 +620,12 @@
       asset: "EUR/USD",
       candles: [],
       accountMode: "demo",
-      balances: {
-        demo: 1000.00,
-        real: 0.00
-      },
-      trades: {
-        demo: [],
-        real: []
-      },
+      balances: { demo: 1000.00, real: 0.00 },
+      trades: { demo: [], real: [] },
       outcomeMode: "normal",
       volatility: 4,
       user: null,
+      lastKnownUser: "",
       authMode: "register",
       optima: {
         baseUrl: "https://optimapaybridge.co.ke/api/v2/",
@@ -639,6 +636,59 @@
         webhookUrl: ""
       }
     };
+
+    function getStoredUsers() {
+      try {
+        return JSON.parse(localStorage.getItem(USERS_STORAGE_KEY) || "{}");
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveStoredUsers(users) {
+      try {
+        localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+      } catch (_) {}
+    }
+
+    function persistCurrentUserAccount() {
+      if (!market.user) return;
+      const key = market.user.toLowerCase();
+      const users = getStoredUsers();
+      if (users[key]) {
+        users[key].balances = {
+          demo: market.balances.demo,
+          real: market.balances.real
+        };
+        saveStoredUsers(users);
+      }
+      try {
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+          activeUser: market.user,
+          lastKnownUser: market.user
+        }));
+      } catch (_) {}
+    }
+
+    function restoreSavedSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        if (!raw) return;
+        const sess = JSON.parse(raw);
+        market.lastKnownUser = sess.lastKnownUser || "";
+        if (sess.activeUser) {
+          const users = getStoredUsers();
+          const record = users[sess.activeUser.toLowerCase()];
+          if (record) {
+            market.user = record.id;
+            market.balances = {
+              demo: typeof record.balances?.demo === "number" ? record.balances.demo : 1000.00,
+              real: typeof record.balances?.real === "number" ? record.balances.real : 0.00
+            };
+          }
+        }
+      } catch (_) {}
+    }
 
     function loadOptimaSettings() {
       try {
@@ -694,6 +744,7 @@
 
     function setActiveBalance(val) {
       market.balances[market.accountMode] = Math.max(0, Number(val.toFixed(2)));
+      persistCurrentUserAccount();
     }
 
     function getActiveTrades() {
@@ -719,9 +770,12 @@
       document.getElementById("authPromptReason").textContent = reasonText ||
         (mode === "register"
           ? "Register to create your account, or switch to Log In if you already have an account."
-          : "Log in with your existing account credentials.");
+          : "Log in with your saved email/phone and password.");
       document.getElementById("toggleAuthModeBtn").textContent =
         mode === "register" ? "Already have an account? Log In" : "Need a new account? Register";
+      if (mode === "login" && !document.getElementById("authEmail").value.trim() && market.lastKnownUser) {
+        document.getElementById("authEmail").value = market.lastKnownUser;
+      }
       document.getElementById("authMsg").style.display = "none";
       document.getElementById("authPanel").scrollIntoView({ behavior: "smooth" });
     }
@@ -743,16 +797,77 @@
         msg.innerHTML = `<span style="color:#f87171;">Enter both email/phone and password.</span>`;
         return;
       }
-      market.user = idVal;
+
+      const key = idVal.toLowerCase();
+      const users = getStoredUsers();
+
+      if (market.authMode === "register") {
+        if (users[key]) {
+          msg.style.display = "block";
+          msg.innerHTML = `<span style="color:#fbbf24;">Account already exists. Switching to Log In...</span>`;
+          setTimeout(() => openAuthBox("login", "Account found! Enter your password to log in."), 700);
+          return;
+        }
+        users[key] = {
+          id: idVal,
+          password: pwVal,
+          balances: { demo: 1000.00, real: 0.00 }
+        };
+        saveStoredUsers(users);
+        market.user = idVal;
+        market.lastKnownUser = idVal;
+        market.balances = { demo: 1000.00, real: 0.00 };
+        persistCurrentUserAccount();
+        syncAuthUI();
+        updateTradesAndUI();
+        msg.style.display = "block";
+        msg.innerHTML = `<span style="color:#4ade80;">Registered & logged in as <strong>${idVal}</strong>.</span>`;
+        setTimeout(closeAuthBox, 650);
+        return;
+      }
+
+      const existing = users[key];
+      if (!existing) {
+        msg.style.display = "block";
+        msg.innerHTML = `<span style="color:#f87171;">Account not found. Check your email/phone or tap Register below.</span>`;
+        return;
+      }
+      if (existing.password !== pwVal) {
+        msg.style.display = "block";
+        msg.innerHTML = `<span style="color:#f87171;">Incorrect password for <strong>${existing.id}</strong>.</span>`;
+        return;
+      }
+
+      market.user = existing.id;
+      market.lastKnownUser = existing.id;
+      market.balances = {
+        demo: typeof existing.balances?.demo === "number" ? existing.balances.demo : 1000.00,
+        real: typeof existing.balances?.real === "number" ? existing.balances.real : 0.00
+      };
+      persistCurrentUserAccount();
       syncAuthUI();
+      updateTradesAndUI();
       msg.style.display = "block";
-      msg.innerHTML = `<span style="color:#4ade80;">${market.authMode === "register" ? "Registered & logged in" : "Logged in"} as <strong>${idVal}</strong>.</span>`;
+      msg.innerHTML = `<span style="color:#4ade80;">Welcome back, <strong>${existing.id}</strong>!</span>`;
       setTimeout(closeAuthBox, 650);
     }
 
     function logoutUser() {
+      persistCurrentUserAccount();
+      const prevUser = market.user || market.lastKnownUser;
+      market.lastKnownUser = prevUser;
       market.user = null;
+      try {
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+          activeUser: null,
+          lastKnownUser: prevUser
+        }));
+      } catch (_) {}
+      document.getElementById("authPassword").value = "";
       syncAuthUI();
+      openAuthBox("login", prevUser
+        ? `Logged out. Your account (${prevUser}) is saved — enter password to Log In again.`
+        : "Logged out. Enter your credentials to Log In.");
     }
 
     function syncAuthUI() {
@@ -768,7 +883,8 @@
       updateCashierButton();
       document.getElementById("cashierSection").scrollIntoView({ behavior: "smooth" });
     }
-
+    </script>
+      <script>
     function getPriceStats() {
       const highs = market.candles.map(c => c.high);
       const lows = market.candles.map(c => c.low);
@@ -858,7 +974,12 @@
       if (!market.user) {
         fb.style.display = "block";
         fb.innerHTML = `<span style="color:#fbbf24;">Please register or log in first before placing a trade.</span>`;
-        openAuthBox("register", "You must be logged in to trade. Register below or tap Log In if you already have an account.");
+        openAuthBox(
+          market.lastKnownUser ? "login" : "register",
+          market.lastKnownUser
+            ? `Log in to your saved account (${market.lastKnownUser}) or register a new one to trade.`
+            : "You must be logged in to trade. Register below or tap Log In if you already have an account."
+        );
         return;
       }
 
@@ -1080,7 +1201,9 @@
           `${market.accountMode.toUpperCase()} balance set to $${val.toFixed(2)} USD.`;
       }
     }
-       const ALL_COUNTRIES = [
+      </script>
+        <script>
+    const ALL_COUNTRIES = [
       "United States",
       "Algeria", "Angola", "Benin", "Botswana", "Burkina Faso", "Burundi",
       "Cabo Verde", "Cameroon", "Central African Republic", "Chad", "Comoros",
@@ -1234,6 +1357,7 @@
 
     window.addEventListener("resize", drawChart);
     loadOptimaSettings();
+    restoreSavedSession();
     syncAuthUI();
     seedCandles();
     renderCountries();
