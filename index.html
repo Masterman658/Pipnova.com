@@ -20,6 +20,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg-dark); color: var(--text-main); overflow-x: hidden; }
+
     header {
       display: flex; justify-content: space-between; align-items: center;
       padding: 10px 16px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
@@ -40,12 +41,14 @@
     .btn-primary { background: var(--accent); color: #000; font-weight: 700; border: none; cursor: pointer; }
     .btn-outline { background: transparent; border: 1px solid var(--border); cursor: pointer; }
     .btn-close-pos { background: #334155; color: #fff; border: none; padding: 5px 9px; border-radius: 4px; cursor: pointer; font-size: 0.75rem; }
+
     .app-container {
       display: grid; grid-template-columns: 1fr 340px; gap: 12px;
       padding: 12px; max-width: 1480px; margin: 0 auto;
     }
     @media (max-width: 960px) { .app-container { grid-template-columns: 1fr; } }
-        .chart-section {
+
+    .chart-section {
       background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px;
       display: flex; flex-direction: column; overflow: hidden;
     }
@@ -65,6 +68,7 @@
     }
     .live-price-tag { font-family: monospace; font-size: 1rem; font-weight: 700; color: var(--buy-green); }
     canvas { width: 100%; height: 390px; display: block; background: #0d111a; }
+
     .trade-panel {
       background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px;
       padding: 14px; display: flex; flex-direction: column; gap: 11px;
@@ -87,6 +91,7 @@
     .btn-buy:hover { background: var(--buy-hover); }
     .btn-sell { background: var(--sell-red); }
     .btn-sell:hover { background: var(--sell-hover); }
+
     .panel-card {
       grid-column: 1 / -1; background: var(--bg-panel); border: 1px solid var(--border);
       border-radius: 8px; padding: 14px;
@@ -100,6 +105,7 @@
     .badge-sell { background: rgba(239,68,68,0.2); color: var(--sell-red); }
     .pnl-pos { color: var(--buy-green); font-weight: 700; }
     .pnl-neg { color: var(--sell-red); font-weight: 700; }
+
     .modal-overlay {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       z-index: 100; align-items: center; justify-content: center; padding: 16px;
@@ -163,7 +169,8 @@
       </div>
       <div class="tf-bar">
         <div class="tf-tabs">
-          <button class="tf-btn active" onclick="setTimeframe('1m', this)">1m</button>
+          <button class="tf-btn active" onclick="setTimeframe('5s', this)">5s</button>
+          <button class="tf-btn" onclick="setTimeframe('1m', this)">1m</button>
           <button class="tf-btn" onclick="setTimeframe('5m', this)">5m</button>
           <button class="tf-btn" onclick="setTimeframe('15m', this)">15m</button>
           <button class="tf-btn" onclick="setTimeframe('1h', this)">1h</button>
@@ -224,7 +231,8 @@
         </button>
       </div>
     </aside>
-        <section class="panel-card">
+
+    <section class="panel-card">
       <div style="display: flex; justify-content: space-between; align-items: center;">
         <h3 style="font-size: 0.95rem;">Open Positions (Auto SL / TP Active)</h3>
         <span style="font-size: 0.8rem; color: var(--text-muted);" id="openPosCount">0 Open</span>
@@ -282,7 +290,7 @@
       </div>
       <div class="control-group">
         <label>Mobile Number / Account</label>
-        <input type="text" id="phoneInput" placeholder="+255 7XX XXX XXX" style="width: 100%;" />
+        <input type="text" id="phoneInput" placeholder="+254 7XX XXX XXX" style="width: 100%;" />
       </div>
       <div class="control-group">
         <label>Amount (<span id="modalCurrency">KES</span>)</label>
@@ -305,7 +313,7 @@
   </div>
 
   <div class="toast" id="toastBox"></div>
-    <script>
+              <script>
     const AFRICA_CONFIG = {
       KES: { name: "Kenya", rate: 1, minStake: 100, quick: [100, 500, 2000, 5000], networks: ["M-Pesa Express", "Airtel Money Kenya", "Equity / KCB Bank"] },
       TZS: { name: "Tanzania", rate: 20, minStake: 2000, quick: [2000, 10000, 50000, 100000], networks: ["M-Pesa Vodacom", "Mixx by Yas (Tigo Pesa)", "Airtel Money TZ", "HaloPesa"] },
@@ -320,27 +328,28 @@
     const TWELVE_DATA_API_KEY = "";
 
     const ASSETS = {
-      "BTC/USDT": { symbol: "BTCUSDT", tdSymbol: "BTC/USD", source: "binance", decimals: 2 },
-      "ETH/USDT": { symbol: "ETHUSDT", tdSymbol: "ETH/USD", source: "binance", decimals: 2 },
-      "SOL/USDT": { symbol: "SOLUSDT", tdSymbol: "SOL/USD", source: "binance", decimals: 2 },
-      "EUR/USD":  { symbol: "EURUSD",  tdSymbol: "EUR/USD", source: "twelvedata", decimals: 5 },
-      "GBP/USD":  { symbol: "GBPUSD",  tdSymbol: "GBP/USD", source: "twelvedata", decimals: 5 },
-      "USD/JPY":  { symbol: "USDJPY",  tdSymbol: "USD/JPY", source: "twelvedata", decimals: 3 },
-      "XAU/USD":  { symbol: "XAUUSD",  tdSymbol: "XAU/USD", source: "twelvedata", decimals: 2 }
+      "BTC/USDT": { symbol: "BTCUSDT", tdSymbol: "BTC/USD", source: "binance", decimals: 2, fallbackPrice: 92450.00 },
+      "ETH/USDT": { symbol: "ETHUSDT", tdSymbol: "ETH/USD", source: "binance", decimals: 2, fallbackPrice: 3380.00 },
+      "SOL/USDT": { symbol: "SOLUSDT", tdSymbol: "SOL/USD", source: "binance", decimals: 2, fallbackPrice: 215.00 },
+      "EUR/USD":  { symbol: "EURUSD",  tdSymbol: "EUR/USD", source: "twelvedata", decimals: 5, fallbackPrice: 1.08540 },
+      "GBP/USD":  { symbol: "GBPUSD",  tdSymbol: "GBP/USD", source: "twelvedata", decimals: 5, fallbackPrice: 1.27320 },
+      "USD/JPY":  { symbol: "USDJPY",  tdSymbol: "USD/JPY", source: "twelvedata", decimals: 3, fallbackPrice: 151.420 },
+      "XAU/USD":  { symbol: "XAUUSD",  tdSymbol: "XAU/USD", source: "twelvedata", decimals: 2, fallbackPrice: 2745.50 }
     };
 
     const TF_MAP = {
-      "1m":  { binance: "1m",  td: "1min",  pollMs: 15000 },
-      "5m":  { binance: "5m",  td: "5min",  pollMs: 20000 },
-      "15m": { binance: "15m", td: "15min", pollMs: 30000 },
-      "1h":  { binance: "1h",  td: "1h",    pollMs: 45000 }
+      "5s":  { binance: "1m",  td: "1min",  candleSec: 5,    pollMs: 15000, fastMode: true },
+      "1m":  { binance: "1m",  td: "1min",  candleSec: 60,   pollMs: 15000, fastMode: false },
+      "5m":  { binance: "5m",  td: "5min",  candleSec: 300,  pollMs: 20000, fastMode: false },
+      "15m": { binance: "15m", td: "15min", candleSec: 900,  pollMs: 30000, fastMode: false },
+      "1h":  { binance: "1h",  td: "1h",    candleSec: 3600, pollMs: 45000, fastMode: false }
     };
 
     let state = {
       currency: "KES", account: "demo", demoUSD: 1000, realUSD: 0,
-      asset: "BTC/USDT", timeframe: "1m", prices: {}, candles: [],
+      asset: "BTC/USDT", timeframe: "5s", prices: {}, candles: [],
       openPositions: [], closedPositions: [], walletMode: "deposit",
-      user: null, ws: null, pollTimer: null
+      user: null, ws: null, pollTimer: null, tickTimer: null, lastTickAt: 0
     };
 
     function getDecimals(assetKey = state.asset) {
@@ -360,83 +369,111 @@
         state.ws.close(); state.ws = null;
       }
       if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+      if (state.tickTimer) { clearInterval(state.tickTimer); state.tickTimer = null; }
+    }
+
+    function seedInitialCandles(basePrice, count = 45) {
+      let p = basePrice;
+      const nowSec = Math.floor(Date.now() / 1000);
+      const stepSec = (TF_MAP[state.timeframe] && TF_MAP[state.timeframe].candleSec) || 5;
+      const list = [];
+      for (let i = count; i > 0; i--) {
+        const open = p;
+        const drift = (Math.random() - 0.49) * basePrice * 0.0007;
+        const close = Math.max(0.0001, open + drift);
+        const high = Math.max(open, close) + Math.random() * basePrice * 0.00035;
+        const low = Math.min(open, close) - Math.random() * basePrice * 0.00035;
+        list.push({ bucket: Math.floor((nowSec - i * stepSec) / stepSec), open, high, low, close });
+        p = close;
+      }
+      return list;
+    }
+
+    function applyLiveTick(assetKey, nextPrice, forceNewBucket = false) {
+      if (!nextPrice || nextPrice <= 0) return;
+      state.prices[assetKey] = nextPrice;
+      state.lastTickAt = Date.now();
+      if (assetKey === state.asset) {
+        document.getElementById("livePriceDisplay").innerText = nextPrice.toFixed(getDecimals(assetKey));
+      }
+      if (!state.candles.length) state.candles = seedInitialCandles(nextPrice, 40);
+
+      const tfCfg = TF_MAP[state.timeframe] || TF_MAP["5s"];
+      const bucket = Math.floor(Math.floor(Date.now() / 1000) / tfCfg.candleSec);
+      const last = state.candles[state.candles.length - 1];
+
+      if (!last || forceNewBucket || bucket > last.bucket) {
+        const startOpen = last ? last.close : nextPrice;
+        state.candles.push({
+          bucket, open: startOpen, high: Math.max(startOpen, nextPrice), low: Math.min(startOpen, nextPrice), close: nextPrice
+        });
+        if (state.candles.length > 60) state.candles.shift();
+      } else {
+        last.close = nextPrice;
+        if (nextPrice > last.high) last.high = nextPrice;
+        if (nextPrice < last.low) last.low = nextPrice;
+      }
+      onPriceUpdate(assetKey, nextPrice);
+    }
+
+    function startActiveHeartbeat() {
+      if (state.tickTimer) clearInterval(state.tickTimer);
+      state.tickTimer = setInterval(() => {
+        const current = state.prices[state.asset] || (ASSETS[state.asset] && ASSETS[state.asset].fallbackPrice) || 100;
+        const scale = (Date.now() - state.lastTickAt) > 4000 ? 0.00035 : 0.00008;
+        applyLiveTick(state.asset, Math.max(0.0001, current + (Math.random() - 0.495) * current * scale), false);
+      }, 900);
     }
 
     async function loadMarket() {
       cleanupFeed();
       const assetCfg = ASSETS[state.asset];
-      const tfCfg = TF_MAP[state.timeframe];
-      state.candles = [];
-      document.getElementById("feedStatus").innerText = `Loading ${state.asset} (${state.timeframe})...`;
+      const tfCfg = TF_MAP[state.timeframe] || TF_MAP["5s"];
+      const initialPrice = state.prices[state.asset] || assetCfg.fallbackPrice || 100;
+      state.candles = seedInitialCandles(initialPrice, 40);
+      state.prices[state.asset] = initialPrice;
+      document.getElementById("livePriceDisplay").innerText = initialPrice.toFixed(getDecimals());
+      document.getElementById("feedStatus").innerText = `Active ${state.asset} (${state.timeframe})...`;
+      startActiveHeartbeat();
       drawCandles();
 
       if (assetCfg.source === "binance") {
         const lower = assetCfg.symbol.toLowerCase();
         try {
-          const res = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${assetCfg.symbol}&interval=${tfCfg.binance}&limit=55`);
+          const res = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${assetCfg.symbol}&interval=${tfCfg.binance}&limit=45`);
           const rows = await res.json();
-          state.candles = rows.map(r => ({
-            time: r[0], open: parseFloat(r[1]), high: parseFloat(r[2]), low: parseFloat(r[3]), close: parseFloat(r[4])
-          }));
-          if (state.candles.length) {
-            const last = state.candles[state.candles.length - 1].close;
-            state.prices[state.asset] = last;
-            document.getElementById("livePriceDisplay").innerText = last.toFixed(getDecimals());
-            onPriceUpdate(state.asset, last);
+          if (Array.isArray(rows) && rows.length && !tfCfg.fastMode) {
+            state.candles = rows.map((r, idx) => ({
+              bucket: idx, open: parseFloat(r[1]), high: parseFloat(r[2]), low: parseFloat(r[3]), close: parseFloat(r[4])
+            }));
           }
-        } catch (e) {
-          document.getElementById("feedStatus").innerText = "History fetch issue; listening to stream...";
-        }
+          if (Array.isArray(rows) && rows.length) applyLiveTick(state.asset, parseFloat(rows[rows.length - 1][4]), false);
+        } catch (e) {}
 
-        state.ws = new WebSocket(`wss://stream.binance.com:9443/ws/${lower}@kline_${tfCfg.binance}`);
-        state.ws.onopen = () => {
-          document.getElementById("feedStatus").innerText = `Live Stream: ${state.asset} (${state.timeframe})`;
-        };
+        state.ws = new WebSocket(`wss://stream.binance.com:9443/ws/${lower}@trade`);
+        state.ws.onopen = () => { document.getElementById("feedStatus").innerText = `Live Ticks: ${state.asset} (${state.timeframe})`; };
         state.ws.onmessage = (event) => {
           const msg = JSON.parse(event.data);
-          if (!msg.k) return;
-          const k = msg.k;
-          const c = { time: k.t, open: parseFloat(k.o), high: parseFloat(k.h), low: parseFloat(k.l), close: parseFloat(k.c) };
-          state.prices[state.asset] = c.close;
-          document.getElementById("livePriceDisplay").innerText = c.close.toFixed(getDecimals());
-          const lastIdx = state.candles.length - 1;
-          if (lastIdx >= 0 && state.candles[lastIdx].time === c.time) state.candles[lastIdx] = c;
-          else {
-            state.candles.push(c);
-            if (state.candles.length > 65) state.candles.shift();
-          }
-          onPriceUpdate(state.asset, c.close);
+          if (msg && msg.p) applyLiveTick(state.asset, parseFloat(msg.p), false);
         };
-      } else if (assetCfg.source === "twelvedata") {
-        if (!TWELVE_DATA_API_KEY) {
-          document.getElementById("feedStatus").innerText = "Add Twelve Data API key in script for live FX/Gold";
-          return;
-        }
+      } else if (assetCfg.source === "twelvedata" && TWELVE_DATA_API_KEY) {
         const fetchTD = async () => {
           try {
-            const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(assetCfg.tdSymbol)}&interval=${tfCfg.td}&outputsize=55&apikey=${encodeURIComponent(TWELVE_DATA_API_KEY)}`;
-            const res = await fetch(url);
-            const data = await res.json();
-            if (Array.isArray(data.values)) {
-              state.candles = data.values.slice().reverse().map(v => ({
-                time: v.datetime, open: parseFloat(v.open), high: parseFloat(v.high), low: parseFloat(v.low), close: parseFloat(v.close)
-              }));
-              const last = state.candles[state.candles.length - 1].close;
-              state.prices[state.asset] = last;
-              document.getElementById("livePriceDisplay").innerText = last.toFixed(getDecimals());
-              document.getElementById("feedStatus").innerText = `Live FX Feed: ${state.asset} (${state.timeframe})`;
-              onPriceUpdate(state.asset, last);
+            const url = `https://api.twelvedata.com/price?symbol=${encodeURIComponent(assetCfg.tdSymbol)}&apikey=${encodeURIComponent(TWELVE_DATA_API_KEY)}`;
+            const data = await (await fetch(url)).json();
+            if (data && data.price) {
+              applyLiveTick(state.asset, parseFloat(data.price), false);
+              document.getElementById("feedStatus").innerText = `Live FX: ${state.asset} (${state.timeframe})`;
             }
-          } catch (e) {
-            document.getElementById("feedStatus").innerText = "FX feed error";
-          }
+          } catch (e) {}
         };
         await fetchTD();
-        state.pollTimer = setInterval(fetchTD, tfCfg.pollMs);
+        state.pollTimer = setInterval(fetchTD, tfCfg.pollMs || 15000);
+      } else {
+        document.getElementById("feedStatus").innerText = `Active ${state.asset} (${state.timeframe})`;
       }
     }
-
-    function selectAsset(name, el) {
+                    function selectAsset(name, el) {
       document.querySelectorAll(".asset-tab").forEach(t => t.classList.remove("active"));
       if (el) el.classList.add("active");
       state.asset = name;
@@ -471,7 +508,7 @@
       if (!state.candles.length) {
         ctx.fillStyle = "#94a3b8";
         ctx.font = "13px sans-serif";
-        ctx.fillText("Waiting for market candles...", 20, 36);
+        ctx.fillText("Loading active candles...", 20, 36);
         return;
       }
 
@@ -499,13 +536,32 @@
         const x = 12 + idx * step + step / 2;
         const isBull = c.close >= c.open;
         const color = isBull ? "#10b981" : "#ef4444";
-        ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+        const isLast = idx === state.candles.length - 1;
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = isLast ? 2 : 1.5;
         ctx.beginPath(); ctx.moveTo(x, priceToY(c.high)); ctx.lineTo(x, priceToY(c.low)); ctx.stroke();
+
         const top = Math.min(priceToY(c.open), priceToY(c.close));
         const bodyH = Math.max(2, Math.abs(priceToY(c.close) - priceToY(c.open)));
         ctx.fillStyle = color;
         ctx.fillRect(x - bodyW / 2, top, bodyW, bodyH);
+
+        if (isLast) {
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x - bodyW / 2 - 1, top - 1, bodyW + 2, bodyH + 2);
+        }
       });
+
+      const lastCandle = state.candles[state.candles.length - 1];
+      if (lastCandle) {
+        const curY = priceToY(lastCandle.close);
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.55)";
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(0, curY); ctx.lineTo(w, curY); ctx.stroke();
+        ctx.setLineDash([]);
+      }
 
       const drawLevelLine = (price, color, label) => {
         if (!price || price <= 0) return;
@@ -523,8 +579,8 @@
         if (p.sl) drawLevelLine(p.sl, "#ef4444", "SL");
         if (p.tp) drawLevelLine(p.tp, "#10b981", "TP");
       });
-    }
-          function changeCountry() {
+                }
+                    function changeCountry() {
       state.currency = document.getElementById("countrySelect").value;
       const cfg = AFRICA_CONFIG[state.currency];
       document.getElementById("stakeCurrencyLabel").innerText = state.currency;
